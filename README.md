@@ -70,7 +70,7 @@ At visit 5 the first and last sections carry most of it (55% and 50% correct; th
 | Decoding tracks film features | Fails: moments that look alike do not produce more similar signals |
 
 The photon arrival-time signal in the scalp channels follows nearly the same curve at every visit
-(r = 0.67 to 0.95 between most visits), all over the head. That would fit headsets warming up or a
+(r = 0.76 to 0.96 between visits over the front and rest of the head, 0.31 to 0.87 at the back). That would fit headsets warming up or a
 shared body response to starting a recording. We have not established which.
 
 ## Limits
