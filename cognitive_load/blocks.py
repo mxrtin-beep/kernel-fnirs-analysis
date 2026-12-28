@@ -57,10 +57,10 @@ def hrf(fs=FS):
     return h / h.sum()
 
 
-def events(task, sub, ses):
+def events(task, sub, ses, rest=False):
     f = dataset.RAW / dataset.DATASET / sub / ses / "nirs" / f"{sub}_{ses}_task-{task}_events.tsv"
     ev = pd.read_csv(f, sep="\t").sort_values("onset")
-    return ev[~ev.trial_type.str.startswith("Rest")].reset_index(drop=True)
+    return ev if rest else ev[~ev.trial_type.str.startswith("Rest")].reset_index(drop=True)
 
 
 def block_regressors(ev, t):

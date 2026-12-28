@@ -65,16 +65,16 @@ def nuisance(path):
     return pulse, pulse_t, np.nanmean(temps, axis=0), temp_t
 
 
-def process(key, size):
+def process(key, size, folder=None):
     sub, ses, task = re.search(r"(sub-\w+?)_(ses-\d+)_task-(\w+?)_", key).groups()
-    target = OUT / task / f"{sub}_{ses}.npz"
+    target = OUT / (folder or task) / f"{sub}_{ses}.npz"
     if target.exists():
         return
     path = dataset.fetch(key, size)
     time, cube, mids, sds = read(path)
     use = (sds < SHORT_MM) | ((sds >= LONG_MM[0]) & (sds <= LONG_MM[1]))
     cube, mids, sds = cube[:, use, :, :2], mids[use], sds[use]
-    if task == "cognitivebattery":
+    if task == "cognitivebattery" and folder is None:
         ev = pd.read_csv(str(path).replace("_nirs.snirf", "_events.tsv"), sep="\t")
         ev = ev[ev.trial_type.isin(["Easy", "Hard"])]
         w = ((time >= ev.onset.min() - BATTERY_MARGIN)
@@ -124,12 +124,16 @@ def fetch_tables():
 
 
 def main(tasks, workers=4):
+    """`battery_full` keeps the whole 30-minute battery, `cognitivebattery` only its
+    reasoning blocks."""
     fetch_tables()
     region_centres()
     failed, n = [], 0
     for task in tasks:
         with ProcessPoolExecutor(workers) as ex:
-            jobs = {ex.submit(process, *r): r[0] for r in jobs_for(task)}
+            full = task == "battery_full"
+            todo = jobs_for("cognitivebattery" if full else task)
+            jobs = {ex.submit(process, *r, folder=task if full else None): r[0] for r in todo}
             for job in as_completed(jobs):
                 n += 1
                 try:
