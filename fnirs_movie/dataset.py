@@ -72,3 +72,14 @@ def fetch_film():
 def recordings():
     """(key, size) of every restinscape SNIRF file."""
     return sorted(k for k in list_keys() if k[0].endswith("task-restinscape_nirs.snirf"))
+
+
+def battery_recordings(visit="ses-5"):
+    """(key, size) of the no-film cognitive battery recordings of one visit."""
+    return sorted(k for k in list_keys()
+                  if k[0].endswith(f"{visit}_task-cognitivebattery_nirs.snirf"))
+
+
+def channels_table(key):
+    want = key.replace("_nirs.snirf", "_channels.tsv")
+    return next(k for k in list_keys() if k[0] == want)

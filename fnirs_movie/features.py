@@ -1,4 +1,4 @@
-"""Brightness, color and motion time courses of the Inscapes film, at 2 Hz.
+"""Brightness, color, sharpness and motion time courses of the Inscapes film, at 2 Hz.
 
 Frames are read at 160 x 125 and 12.5 fps. Motion energy follows the idea in Nishimoto
 et al. (2011): quadrature pairs of spatiotemporal Gabor filters on luminance, squared,
@@ -88,6 +88,10 @@ def main():
     labs = np.concatenate([lab(rgb[i:i + 250]) for i in range(0, len(rgb), 250)])
     lum = labs[..., 0]
     change = np.concatenate([[0], np.abs(np.diff(lum, axis=0)).mean((1, 2))])
+    sharp = []                                  # mean local gradient relative to brightness
+    for part in np.array_split(lum, 40):
+        gy, gx = np.gradient(part, axis=(1, 2))
+        sharp.append(np.hypot(gx, gy).mean((1, 2)) / (part.mean((1, 2)) + 1))
     names, energy = motion_energy(lum)
     moving = [i for i, n in enumerate(names) if not n.endswith(("tf0.0", "tf-0.0"))]
     chroma = np.hypot(labs[..., 1], labs[..., 2])
@@ -97,6 +101,7 @@ def main():
                                             chroma.mean((1, 2))])),
              motion=to_grid(energy[:, moving]),
              contrast=to_grid(energy[:, [i for i in range(len(names)) if i not in moving]]),
+             sharpness=to_grid(np.concatenate(sharp)[:, None]),
              frame_change=to_grid(change[:, None]))
 
 

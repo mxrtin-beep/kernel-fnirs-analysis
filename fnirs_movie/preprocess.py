@@ -24,6 +24,7 @@ from sklearn.cluster import KMeans
 from . import dataset
 
 OUT = dataset.DATA / "regions"
+CONTROL = dataset.DATA / "regions_no_film"
 FS = 2.0
 PRE = 30.0                  # seconds of rest kept before film onset
 LONG_MM = (15.0, 35.0)
@@ -58,12 +59,14 @@ def tddr(x, fs):
     return fixed - fixed.mean(0) + high + mean
 
 
-def read(path):
-    """Data as time x pair x wavelength x moment, with pair geometry."""
+def read(path, limit=None):
+    """Data as time x pair x wavelength x moment, with pair geometry (first `limit` s)."""
     with h5py.File(path) as h:
         nirs = h["nirs"]
-        data = nirs["data1/dataTimeSeries"][:].astype(float)
         time = nirs["data1/time"][:]
+        if limit is not None:
+            time = time[time <= limit]
+        data = nirs["data1/dataTimeSeries"][:len(time)].astype(float)
         src, det = nirs["probe/sourcePos3D"][:], nirs["probe/detectorPos3D"][:]
         s_row = {x.decode(): i for i, x in enumerate(nirs["probe/sourceLabels"][:].ravel())}
         d_row = {x.decode(): i for i, x in enumerate(nirs["probe/detectorLabels"][:].ravel())}
@@ -123,15 +126,21 @@ def pool(signal, mids, centres):
     return out
 
 
-def process(key, size, keep_raw=False):
+def process(key, size, keep_raw=False, control=False):
+    """One recording. control=True treats a no-film recording as if the film had started
+    30.9 s in and run for 405.5 s, the timing of the real film recordings at ses-5."""
+    folder = CONTROL if control else OUT
     name = re.search(r"(sub-\w+?)_(ses-\d+)", key)
-    target = OUT / f"{name[1]}_{name[2]}.npz"
+    target = folder / f"{name[1]}_{name[2]}.npz"
     if target.exists():
         return target.name
     path = dataset.fetch(key, size)
-    events = pd.read_csv(str(path).replace("_nirs.snirf", "_events.tsv"), sep="\t")
-    film = events[events.trial_type == "Inscape"].iloc[0]
-    time, cube, mids, sds = read(path)
+    if control:
+        film = pd.Series({"onset": 30.9, "duration": 405.5})
+    else:
+        events = pd.read_csv(str(path).replace("_nirs.snirf", "_events.tsv"), sep="\t")
+        film = events[events.trial_type == "Inscape"].iloc[0]
+    time, cube, mids, sds = read(path, 440.0 if control else None)
     fs = 1 / np.median(np.diff(time))
     od = -np.log(cube[..., 0] / cube[..., 0].mean(0))
     tof = -(cube[..., 1] - cube[..., 1].mean(0))       # absorption shortens flight times
@@ -151,7 +160,7 @@ def process(key, size, keep_raw=False):
     centres = region_centres()
     long = (sds >= LONG_MM[0]) & (sds <= LONG_MM[1])
     short = sds < SHORT_MM
-    OUT.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     np.savez(target, t=(grid - film.onset).astype("f4"),
              long=pool(signal[:, :, long], mids[long], centres).astype("f4"),
              short=pool(signal[:, :, short], mids[short], centres).astype("f4"),
@@ -161,12 +170,17 @@ def process(key, size, keep_raw=False):
     return target.name
 
 
-def main(workers=4):
+def main(workers=4, n_control=60):
     dataset.fetch_metadata()
     region_centres()
     failed = []
+    battery = dataset.battery_recordings()
+    battery = battery[::max(1, len(battery) // n_control)][:n_control]
+    for key, _ in battery:
+        dataset.fetch(*dataset.channels_table(key))
     with ProcessPoolExecutor(workers) as ex:
         jobs = {ex.submit(process, *r): r[0] for r in dataset.recordings()}
+        jobs |= {ex.submit(process, *r, control=True): r[0] for r in battery}
         for i, job in enumerate(as_completed(jobs), 1):
             try:
                 job.result()

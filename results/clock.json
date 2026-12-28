@@ -1,0 +1,260 @@
+{
+ "brain, all signals": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.10278,
+    "chance": 0.05556,
+    "sem": 0.00932,
+    "rank": 0.59722,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.07222,
+    "chance": 0.05556,
+    "sem": 0.00879,
+    "rank": 0.5384,
+    "p": 0.01799
+   },
+   "film_minus_none": 0.03056,
+   "p_diff": 0.0162
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.30667,
+    "chance": 0.2,
+    "sem": 0.03205,
+    "rank": 0.58833,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.25,
+    "chance": 0.2,
+    "sem": 0.02453,
+    "rank": 0.5375,
+    "p": 0.02149
+   },
+   "film_minus_none": 0.05667,
+   "p_diff": 0.10018
+  },
+  "average_curve_r": 0.08976
+ },
+ "brain, intensity only": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.07315,
+    "chance": 0.05556,
+    "sem": 0.00891,
+    "rank": 0.54374,
+    "p": 0.01199
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.06204,
+    "chance": 0.05556,
+    "sem": 0.00887,
+    "rank": 0.4915,
+    "p": 0.21889
+   },
+   "film_minus_none": 0.01111,
+   "p_diff": 0.18656
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.23333,
+    "chance": 0.2,
+    "sem": 0.02523,
+    "rank": 0.54333,
+    "p": 0.09495
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.16,
+    "chance": 0.2,
+    "sem": 0.0227,
+    "rank": 0.44583,
+    "p": 0.96652
+   },
+   "film_minus_none": 0.07333,
+   "p_diff": 0.03099
+  },
+  "average_curve_r": -0.00368
+ },
+ "brain, time-of-flight only": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.11389,
+    "chance": 0.05556,
+    "sem": 0.00956,
+    "rank": 0.59962,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.0787,
+    "chance": 0.05556,
+    "sem": 0.00739,
+    "rank": 0.56247,
+    "p": 0.0025
+   },
+   "film_minus_none": 0.03519,
+   "p_diff": 0.0112
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.30333,
+    "chance": 0.2,
+    "sem": 0.0271,
+    "rank": 0.60167,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.28333,
+    "chance": 0.2,
+    "sem": 0.02483,
+    "rank": 0.56917,
+    "p": 0.0005
+   },
+   "film_minus_none": 0.02,
+   "p_diff": 0.31614
+  },
+  "average_curve_r": 0.1832
+ },
+ "scalp, all signals": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.14259,
+    "chance": 0.05556,
+    "sem": 0.01084,
+    "rank": 0.65212,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.12963,
+    "chance": 0.05556,
+    "sem": 0.01156,
+    "rank": 0.61024,
+    "p": 0.0005
+   },
+   "film_minus_none": 0.01296,
+   "p_diff": 0.24435
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.36333,
+    "chance": 0.2,
+    "sem": 0.02832,
+    "rank": 0.66083,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.40333,
+    "chance": 0.2,
+    "sem": 0.02625,
+    "rank": 0.68333,
+    "p": 0.0005
+   },
+   "film_minus_none": -0.04,
+   "p_diff": 0.86263
+  },
+  "average_curve_r": 0.35367
+ },
+ "scalp, intensity only": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.0713,
+    "chance": 0.05556,
+    "sem": 0.00748,
+    "rank": 0.53475,
+    "p": 0.01799
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.07963,
+    "chance": 0.05556,
+    "sem": 0.0088,
+    "rank": 0.52849,
+    "p": 0.0005
+   },
+   "film_minus_none": -0.00833,
+   "p_diff": 0.75985
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.21667,
+    "chance": 0.2,
+    "sem": 0.02438,
+    "rank": 0.5225,
+    "p": 0.26187
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.21667,
+    "chance": 0.2,
+    "sem": 0.02529,
+    "rank": 0.51333,
+    "p": 0.25137
+   },
+   "film_minus_none": 0.0,
+   "p_diff": 0.5075
+  },
+  "average_curve_r": 0.06374
+ },
+ "scalp, time-of-flight only": {
+  "chunks_20s": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.13611,
+    "chance": 0.05556,
+    "sem": 0.01249,
+    "rank": 0.63611,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.09722,
+    "chance": 0.05556,
+    "sem": 0.00777,
+    "rank": 0.57565,
+    "p": 0.0005
+   },
+   "film_minus_none": 0.03889,
+   "p_diff": 0.0054
+  },
+  "sections": {
+   "film": {
+    "viewers": 60,
+    "accuracy": 0.31667,
+    "chance": 0.2,
+    "sem": 0.02824,
+    "rank": 0.6,
+    "p": 0.0005
+   },
+   "no film": {
+    "viewers": 60,
+    "accuracy": 0.21667,
+    "chance": 0.2,
+    "sem": 0.02391,
+    "rank": 0.51083,
+    "p": 0.23488
+   },
+   "film_minus_none": 0.1,
+   "p_diff": 0.0068
+  },
+  "average_curve_r": 0.6436
+ }
+}
