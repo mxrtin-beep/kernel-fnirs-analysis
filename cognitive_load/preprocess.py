@@ -14,7 +14,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 import h5py
 import numpy as np
@@ -115,7 +115,16 @@ def jobs_for(task):
                   if k[0].endswith(f"_task-{task}_nirs.snirf") and any(v in k[0] for v in visits))
 
 
+def fetch_tables():
+    """Events, channels, optodes and scans tables of every recording (small files)."""
+    wanted = ("_events.tsv", "_channels.tsv", "_optodes.tsv", "_scans.tsv")
+    with ThreadPoolExecutor(24) as threads:
+        list(threads.map(lambda k: dataset.fetch(*k),
+                         [k for k in dataset.list_keys() if k[0].endswith(wanted)]))
+
+
 def main(tasks, workers=4):
+    fetch_tables()
     region_centres()
     failed, n = [], 0
     for task in tasks:

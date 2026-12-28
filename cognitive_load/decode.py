@@ -13,10 +13,11 @@ REPEATS = 5       # different splits into folds, scores averaged
 
 
 def usable(*xs):
-    """Features present in at least 90% of the recordings of every set."""
+    """Features present in at least 70% of the recordings of every set. A stricter
+    rule would drop the back of the head, where hair blocks the light most often."""
     ok = np.ones(xs[0].shape[1], bool)
     for x in xs:
-        ok &= np.isfinite(x).mean(0) >= 0.9
+        ok &= np.isfinite(x).mean(0) >= 0.7
     return ok
 
 

@@ -5,12 +5,14 @@
 import json
 import pickle
 import sys
+import warnings
 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
 from fnirs_movie import dataset
+from fnirs_movie.preprocess import region_centres
 
 from . import blocks, decode
 from .preprocess import OUT
@@ -18,6 +20,8 @@ from .preprocess import OUT
 CACHE = dataset.DATA / "load_contrasts"
 TASKS = list(blocks.DESIGNS)
 SIGNALS = ("brain", "uncorrected", "scalp", "body")
+VARIANTS = ("brain, local only", "brain, body removed", "brain, no motor strip",
+            "brain, motor strip only", "brain, front only")
 # One-order tasks: load and elapsed time cannot be separated inside the task, so each
 # recording is compared with the same person's film recording at the same times.
 ONE_ORDER = {
@@ -78,6 +82,18 @@ def variants(data):
     out = {k: v for k, v in data.items()}
     b = data["brain"]
     out["brain, local only"] = b - np.nanmean(b, axis=2, keepdims=True)
+    # What heart rate and head movement cannot explain, across recordings and label-blind.
+    body = np.column_stack([np.ones(len(b)), np.nan_to_num(data["body"])])
+    flat = np.nan_to_num(b.reshape(len(b), -1))
+    left = flat - body @ np.linalg.lstsq(body, flat, rcond=None)[0]
+    out["brain, body removed"] = np.where(np.isfinite(b), left.reshape(b.shape), np.nan)
+    # Harder reasoning blocks probably mean fewer key presses, so also decode without the
+    # strip over the motor areas, and from the strip and the front of the head alone.
+    y = region_centres()[:, 1]
+    strip = (y > -50) & (y < 20)
+    out["brain, no motor strip"] = np.where(strip, np.nan, b)
+    out["brain, motor strip only"] = np.where(strip, b, np.nan)
+    out["brain, front only"] = np.where(y >= 20, b, np.nan)
     return out
 
 
@@ -162,6 +178,7 @@ def analyse(s, tables, data, n_perm):
          "fake task, within": summary(decode.cross_decode(*fake, n_perm)),
          "real decoder on fake task": summary(decode.cross_decode(*real, n_perm, tests=fake)),
          "other tests": summary(decode.cross_decode(*real, n_perm, tests=pick(extra))),
+         "one visit -> main": summary(decode.cross_decode(*pick(one_visit), n_perm, tests=real)),
          "within one visit": summary(decode.cross_decode(*pick(one_visit), n_perm))}
     maps = {}
     if s != "body":
@@ -170,6 +187,10 @@ def analyse(s, tables, data, n_perm):
         o["map correlation, noise-corrected"] = corrected.round(3).tolist()
         maps = {f"{s}|{k}": load_map(data[k][s], tables[k].y.to_numpy()) for k in (*TASKS, *extra)}
     return s, o, main_result, maps
+
+
+# Regions left out of a variant are all-NaN on purpose.
+warnings.filterwarnings("ignore", message="(Mean of empty|Degrees of freedom)")
 
 
 def main(n_perm=2000):
@@ -183,7 +204,7 @@ def main(n_perm=2000):
     out = {"n": {k: dict(recordings=len(t), people=int(t["sub"].nunique()), hard_first=int(t.y.sum()))
                  for k, t in tables.items()}}
     results = Parallel(3)(delayed(analyse)(s, tables, data, n_perm)
-                          for s in (*SIGNALS, "brain, local only"))
+                          for s in (*SIGNALS, *VARIANTS))
     raw, maps = {}, {}
     for s, o, main_result, m in results:
         out[s], raw[s] = o, main_result
