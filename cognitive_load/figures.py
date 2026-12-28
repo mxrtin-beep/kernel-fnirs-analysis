@@ -80,10 +80,11 @@ def head_maps(z):
 KINDS = (("Memory", "#2a78d6"), ("Speaking aloud", "#eb6834"), ("Puzzles and quick reactions", "#1baf7a"))
 # label offsets (points) that keep names clear of each other
 NUDGE = {("battery", "verbal fluency"): (9, 6, "left"), ("battery", "reciting weekdays"): (9, -6, "left"),
-         ("separate", "n-back"): (-9, 0, "right"), ("separate", "learning pairs"): (9, 4, "left"),
-         ("separate", "go/no-go"): (-9, 0, "right"), ("separate", "recognizing faces"): (5, 12, "left"),
-         ("separate", "location memory"): (0, -14, "center"), ("separate", "reciting weekdays"): (-9, 0, "right"),
-         ("separate", "verbal fluency"): (9, 0, "left")}
+         ("battery", "learning pairs"): (9, 4, "left"), ("battery", "reasoning"): (-9, 0, "right"),
+         ("separate", "n-back"): (9, -5, "left"), ("separate", "learning pairs"): (-9, 0, "right"),
+         ("separate", "detection"): (-9, 0, "right"), ("separate", "go/no-go"): (-2, -13, "center"),
+         ("separate", "recognizing faces"): (9, 0, "left"), ("separate", "location memory"): (-6, 12, "center"),
+         ("separate", "reciting weekdays"): (0, 15, "center"), ("separate", "verbal fluency"): (9, 0, "left")}
 
 
 def kind(task):
@@ -163,6 +164,47 @@ def task_heads(r, z):
     save(fig, "task_heads.png")
 
 
+def age_change(r):
+    fig, ax = plt.subplots(1, 3, figsize=(17, 5.6), gridspec_kw={"width_ratios": [10, 10, 9]})
+    o = r["battery, brain"]
+    for a, g, title in zip(ax, ("young", "old"), ("Youngest third", "Oldest third")):
+        m = np.array(o["matrices"][g])
+        a.imshow(np.ma.masked_where(np.eye(len(m), dtype=bool), m), cmap=DIVERGING, vmin=-1, vmax=1)
+        for i in range(len(m)):
+            for j in range(len(m)):
+                if i != j:
+                    a.text(j, i, f"{m[i, j]:.1f}".replace("-0.0", "0.0"), ha="center", va="center", fontsize=9, color=INK)
+        a.set_xticks(range(len(m)), o["tasks"], rotation=40, ha="right")
+        a.set_yticks(range(len(m)), o["tasks"] if g == "young" else [""] * len(m))
+        a.set_xticks(np.arange(len(m) + 1) - .5, minor=True)
+        a.set_yticks(np.arange(len(m) + 1) - .5, minor=True)
+        a.grid(False)
+        a.grid(which="minor", color=SURFACE, lw=2)
+        a.tick_params(which="both", length=0)
+        a.spines[:].set_visible(False)
+        lo, hi = o["ages"][g]
+        a.set_title(f"{title} (ages {lo:.0f} to {hi:.0f}), battery", fontsize=11)
+    rows = [("battery, brain", "Battery"), ("battery, brain, one headset", "Battery,\none headset"),
+            ("battery, brain, well-covered regions", "Battery, regions\nseen in nearly all"),
+            ("separate, brain", "Recorded\nseparately"), ("battery, scalp", "Battery,\nscalp channels")]
+    for k, (measure, color, label) in enumerate((("change: all pairs", BLUE, "All tasks alike"),
+                                                 ("change: cluster separation", "#eb6834", "Clusters apart"))):
+        for i, (key, _) in enumerate(rows):
+            v = r[key]["values"][measure]
+            y = i + (k - .5) * .28
+            ax[2].plot(v["ci"], [y, y], color=color, lw=2, solid_capstyle="round")
+            ax[2].plot(v["value"], y, "o", ms=9, color=color, mec=SURFACE, mew=2, label=label if i == 0 else None)
+    ax[2].axvline(0, color=MUTED, lw=1)
+    ax[2].set_yticks(range(len(rows)), [n for _, n in rows])
+    ax[2].set_ylim(len(rows) - .5, -.5)
+    ax[2].grid(axis="y", visible=False)
+    ax[2].set_xlabel("Change in correlation, oldest minus youngest")
+    ax[2].set_title("What changes with age", fontsize=11)
+    ax[2].legend(frameon=False, loc="upper center", bbox_to_anchor=(.5, -.14), ncol=2)
+    fig.tight_layout()
+    save(fig, "age.png")
+
+
 if __name__ == "__main__":
     with open("results/load.json") as f:
         transfer(json.load(f))
@@ -173,3 +215,5 @@ if __name__ == "__main__":
     task_pca(tasks, arrays)
     task_correlation(tasks)
     task_heads(tasks, arrays)
+    with open("results/age.json") as f:
+        age_change(json.load(f))

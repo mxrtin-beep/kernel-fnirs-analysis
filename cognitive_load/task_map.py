@@ -124,16 +124,19 @@ class Maps:
     A map is the mean over people in units of their spread. Unless head_wide is set, each
     measure's average over the head is removed, leaving WHERE a task differs from rest.
     Only regions seen in 70%+ of the people of every task are used.
+
+    size=True keeps the plain mean. Dividing by the spread is best for correlations, but it
+    makes a task that is measured precisely look like one with a big response.
     """
 
-    def __init__(self, data, keys, signal, head_wide=False, regions=None):
+    def __init__(self, data, keys, signal, head_wide=False, regions=None, size=False):
         self.names = [k[1] for k in keys]
         sets = [data[k] for k in keys]
         self.people = np.array(sorted(set().union(*(p for p, _ in sets))))
         self.ok = regions if regions is not None else np.min(
             [np.isfinite(x[signal]).mean(0) for _, x in sets], 0) >= 0.7
         self.measure = np.nonzero(self.ok)[0]
-        self.head_wide = head_wide
+        self.head_wide, self.size = head_wide, size
         self.tasks = []
         for p, x in sets:
             v = x[signal][:, self.ok]
@@ -149,7 +152,7 @@ class Maps:
             w = weight[who]
             n = w @ seen
             mean = (w @ v) / n
-            out.append(mean / np.sqrt((w @ sq) / n - mean**2))
+            out.append(mean if self.size else mean / np.sqrt((w @ sq) / n - mean**2))
         out = np.array(out)
         if not self.head_wide:
             for m in np.unique(self.measure):
@@ -211,6 +214,17 @@ def across_datasets(data, names, signal, specific, n_perm=10000, seed=0):
                 different=round(float((c.sum() - np.trace(c)) / (c.size - len(c))), 3),
                 p=round(float((1 + (null >= same - 1e-12).sum()) / (n_perm + 1)), 4),
                 best_match_is_itself=int((c.argmax(1) == here).sum()))
+
+
+def response_size(maps, splits=200, seed=0):
+    """Length of each task's map (its distance from rest) without the part due to noise,
+    from the overlap between halves of the people."""
+    rng = np.random.default_rng(seed)
+    n, total = len(maps.people), 0
+    for _ in range(splits):
+        first = rng.permutation(n) < n / 2
+        total = total + (maps(1.0 * first) * maps(1.0 * ~first)).sum(1) / splits
+    return np.sqrt(total.clip(0))
 
 
 def pca(maps, n_boot=300, seed=0):
@@ -288,7 +302,9 @@ def analyse(s, data):
         head[:, whole.ok] = whole()
         arrays[f"{s}|{where}|head"] = head[:, 0]              # oxygenated blood
         # eyes closed is so unlike everything else that it would take the first axis
-        p = pca(Maps(data, [k for k in keys if k[1] != "eyes closed"], s))
+        plain = Maps(data, [k for k in keys if k[1] != "eyes closed"], s, size=True)
+        o[where]["distance from rest"] = dict(zip(plain.names, response_size(plain).round(2).tolist()))
+        p = pca(plain)
         o[where]["variance explained"] = p.pop("explained")[:4].round(3).tolist()
         arrays |= {f"{s}|{where}|{k}": v for k, v in p.items()}
 

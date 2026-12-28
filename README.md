@@ -5,6 +5,7 @@ Three questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datas
 
 1. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
    share a pattern. Memory tasks do not form a group of their own.
+   [Age](#does-age-change-the-picture) does not clearly rearrange them.
 2. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
    reasoning, yes. For location memory, mostly not.
 3. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
@@ -40,7 +41,8 @@ Individual answers and scores are not in the dataset, so nothing here can be tie
 
 *Each dot is a task. Dots close together have similar patterns across the head. The black cross is
 rest. Shaded areas show how much a dot moves when different people are sampled (one standard
-deviation). The two maps come from different recordings. The axes have no units: only distances matter.*
+deviation). The two maps come from different recordings. The axes have no meaning of their own, only
+distances matter: far from rest means a big response, and nearby means a similar response.*
 
 1. **Most tasks share a pattern.** In the battery, two different tasks correlate at 0.61 on average
    (1 is identical, 0 is unrelated). In the silent tasks, blood oxygen tends to fall in the middle
@@ -58,7 +60,10 @@ deviation). The two maps come from different recordings. The axes have no units:
    | Reciting weekdays and verbal fluency | 0.77 (0.68 to 0.87) | 0.75 (0.62 to 0.84) |
    | Reasoning and recalling pairs | 0.74 (0.63 to 0.84) | 0.87 (0.70 to 1) |
 
-4. **Reasoning is the furthest from rest** in both maps.
+4. **Reasoning is not on its own.** It has one of the larger responses (3.3 in the battery, against 4.2
+   for trail making and 1.7 for go/no-go), in the same direction as its neighbors. An earlier version of
+   this map showed it alone and opposite rest. That was mostly scaling: responses were divided by how much
+   people differ, and reasoning is the most consistent from person to person.
 5. **Speaking is far from reasoning in both** (0.27 and 0.07), but its place relative to the other
    tasks is not settled. Verbal fluency resembles n-back in the battery (0.53) and is its opposite in
    the separate recordings (-0.39).
@@ -88,9 +93,11 @@ placed next to each other.*
    always comes from one half of the people and task B from the other half. Noise lowers every
    correlation, so we divide by how well each task agrees with itself across the two halves.
 5. **Draw the map.** Principal component analysis (PCA) finds the two directions along which the tasks differ
-   most and plots each task along them. The two directions hold 64% of the differences in the
-   battery and 56% in the separate recordings, so use the correlation table for exact comparisons.
-   Eyes closed is left off because it is so unlike everything else that it would squash the rest.
+   most and plots each task along them. The two directions hold 58% of the differences in the
+   battery and 57% in the separate recordings, so use the correlation table for exact comparisons.
+   Rest is a map of zeros, so it can be placed too. This plot uses the plain average response, while the
+   correlations divide it by how much people differ, which makes them less noisy. Eyes closed is left
+   off because it is so unlike everything else that it would squash the rest.
 
 ## Could tasks look alike for the wrong reason?
 
@@ -112,6 +119,40 @@ The shared pattern could be any of these, and this dataset cannot separate them.
 - Six of the separately recorded conditions come from only 53 people, and their dots are less certain.
 - The movie is not on the map: its only rest comes before it, so time and movie cannot be separated.
 - Head regions use each headset's nominal positions, not measured ones.
+
+## Does age change the picture?
+
+Not clearly. In the battery, tasks look somewhat more alike in older adults, but the clusters stay as
+far apart, and the separate recordings do not show the same change.
+
+![Task correlations by age](figures/age.png)
+
+*Left and middle: how alike the tasks are in each age group. Right: the change from youngest to oldest,
+with 95% intervals. An interval that crosses zero means no clear change. Noise correction can push a
+value slightly above 1.*
+
+| | Youngest third | Oldest third | p |
+|---|---|---|---|
+| All tasks, battery (ages 18 to 38 and 59 to 87) | 0.55 | 0.73 | 0.01 |
+| Tasks in the same cluster, battery | 0.63 | 0.87 | 0.001 |
+| Gap between same-cluster and different-cluster tasks, battery | 0.09 | 0.15 | 0.51 |
+| All tasks, recorded separately (ages 31 to 45 and 59 to 81) | 0.15 | 0.22 | 0.41 |
+| Gap between same-cluster and different-cluster tasks, recorded separately | 0.70 | 0.71 | 0.91 |
+
+**The logic.** We split people into thirds by age, repeated the steps above in the youngest and oldest
+third, and compared them with 1,000 random shuffles of people's ages. The clusters are reasoning,
+trail making and recalling pairs; n-back, detection and go/no-go; verbal fluency and reciting
+weekdays. They were chosen by eye from everyone's data, so only their change with age is a test.
+The separate recordings cover only part of them.
+
+**Is it age, or the measurement?**
+- **Headset:** older people wore the newest headset more often. With one headset only, the rise across all
+  tasks is no longer clear (p = 0.11), but same-cluster tasks still look more alike (p = 0.003).
+- **Hair:** younger people have more regions missing. Using only the 29 regions seen in nearly everyone gives
+  the same picture (p = 0.05 for all tasks, 0.001 for same-cluster tasks).
+- **Blood vessels:** the maps themselves shift a little with age. The same task correlates at 0.89 between
+  young and old after noise correction, where 1 is no change. Scalp channels shift more (0.71), so
+  some of this is probably blood flow in the skin. Scalp channels do not show tasks becoming more alike.
 
 # Harder versus easier
 
@@ -210,11 +251,12 @@ recordings, not on the tasks.
 python -m cognitive_load.preprocess nback recall intelligence restinscape verbalfluency tmt \
     cognitivebattery encoding retrieval twoback gonogo palencoding palretrieval resteyes battery_full
 python -m cognitive_load.task_map          # which tasks look alike
+python -m cognitive_load.age               # does age change it
 python -m cognitive_load.run               # harder versus easier
 python -m cognitive_load.figures
 ```
 
-Every number is in `results/task_map.json` and `results/load.json`.
+Every number is in `results/task_map.json`, `results/age.json` and `results/load.json`.
 
 # The movie
 

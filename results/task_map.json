@@ -788,11 +788,23 @@
      ]
     ]
    },
+   "distance from rest": {
+    "learning pairs": 2.21,
+    "detection": 2.29,
+    "trail making": 4.21,
+    "reciting weekdays": 2.81,
+    "verbal fluency": 3.29,
+    "n-back": 2.33,
+    "reasoning": 3.31,
+    "go/no-go": 1.7,
+    "recognizing faces": 2.39,
+    "recalling pairs": 3.34
+   },
    "variance explained": [
-    0.451,
-    0.187,
-    0.105,
-    0.074
+    0.379,
+    0.2,
+    0.152,
+    0.084
    ]
   },
   "separate": {
@@ -2123,11 +2135,27 @@
      ]
     ]
    },
+   "distance from rest": {
+    "n-back": 3.43,
+    "trail making": 2.6,
+    "reciting weekdays": 2.94,
+    "verbal fluency": 3.36,
+    "reasoning": 3.46,
+    "learning words": 1.57,
+    "odd or even": 3.01,
+    "location memory": 1.65,
+    "recalling words": 2.37,
+    "go/no-go": 1.36,
+    "learning pairs": 3.23,
+    "detection": 3.48,
+    "recognizing faces": 3.11,
+    "recalling pairs": 4.43
+   },
    "variance explained": [
-    0.343,
-    0.213,
-    0.131,
-    0.066
+    0.379,
+    0.187,
+    0.151,
+    0.071
    ]
   },
   "groups": {
@@ -3208,11 +3236,23 @@
      ]
     ]
    },
+   "distance from rest": {
+    "learning pairs": 1.43,
+    "detection": 1.16,
+    "trail making": 2.4,
+    "reciting weekdays": 1.9,
+    "verbal fluency": 2.09,
+    "n-back": 1.4,
+    "reasoning": 1.36,
+    "go/no-go": 1.46,
+    "recognizing faces": 1.8,
+    "recalling pairs": 1.87
+   },
    "variance explained": [
-    0.431,
-    0.149,
-    0.106,
-    0.084
+    0.366,
+    0.221,
+    0.148,
+    0.119
    ]
   },
   "separate": {
@@ -4543,11 +4583,27 @@
      ]
     ]
    },
+   "distance from rest": {
+    "n-back": 4.29,
+    "trail making": 1.56,
+    "reciting weekdays": 2.44,
+    "verbal fluency": 1.91,
+    "reasoning": 1.49,
+    "learning words": 1.39,
+    "odd or even": 1.49,
+    "location memory": 1.84,
+    "recalling words": 2.04,
+    "go/no-go": 1.48,
+    "learning pairs": 2.25,
+    "detection": 2.13,
+    "recognizing faces": 3.01,
+    "recalling pairs": 2.35
+   },
    "variance explained": [
-    0.309,
-    0.171,
-    0.127,
-    0.096
+    0.335,
+    0.187,
+    0.157,
+    0.104
    ]
   },
   "groups": {
