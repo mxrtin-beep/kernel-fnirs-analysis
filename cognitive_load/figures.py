@@ -16,6 +16,7 @@ from .run import TASKS
 from .task_map import MEMORY, SPEAKING
 
 RED, MID = "#e34948", "#f0efec"
+CONSISTENT = 0.6                  # share of people; 0.5 is what chance would give
 DIVERGING = LinearSegmentedColormap.from_list("load", [BLUE, MID, RED])
 
 
@@ -151,18 +152,35 @@ def task_correlation(r):
     save(fig, "task_correlation.png")
 
 
-def task_heads(r, z):
-    names, head = r["brain"]["battery"]["tasks"], z["brain|battery|head"]
-    fig, ax = plt.subplots(2, 6, figsize=(15, 5.2), gridspec_kw=dict(hspace=.12, wspace=.05))
+def size_and_consistency(panels, limit, label, shape, name):
+    """Heads colored by the size of a change, with an outline where most people show it."""
+    fig, ax = plt.subplots(*shape, figsize=(2.75 * shape[1] + .8, 2.95 * shape[0]),
+                           gridspec_kw=dict(hspace=.14, wspace=.04))
     for a in ax.flat:
         a.axis("off")
-    for a, t, h in zip(ax.flat, names, head):
-        dots = draw_head(a, h, .8, 62)
-        a.set_title(t, fontsize=11, loc="center")
-    bar = fig.colorbar(dots, ax=ax, shrink=.7, pad=.02)
-    bar.set_label("Oxygenated blood compared with rest\n(in units of the spread between people)")
+    for a, (title, (size, share)) in zip(ax.flat, panels):
+        a.set(aspect="equal", xlim=(-1.8, 1.8), ylim=(-1.85, 1.85))
+        for sure in (False, True):
+            k = np.isfinite(size) & ((share >= CONSISTENT) == sure)
+            dots = a.scatter(*flatten()[k].T, c=size[k], cmap=DIVERGING, vmin=-limit, vmax=limit, s=78,
+                             edgecolor=INK if sure else "#d5d3c9", lw=1.7 if sure else .5)
+        a.set_title(title, fontsize=12, loc="center", weight="bold" if title.startswith("AVERAGE") else "normal")
+    bar = fig.colorbar(dots, ax=ax, shrink=.75, pad=.02, extend="both", ticks=[-limit, 0, limit])
+    bar.ax.set_yticklabels([f"less\n({limit} ps)", "same", f"more\n({limit} ps)"], fontsize=10.5)
+    bar.set_label(label, fontsize=11)
     bar.outline.set_visible(False)
-    save(fig, "task_heads.png")
+    key = [plt.Line2D([], [], marker="o", ls="", ms=9, mfc=MID, mec=c, mew=w) for c, w in ((INK, 1.7), ("#d5d3c9", .5))]
+    fig.legend(key, [f"at least {100 * CONSISTENT:.0f}% of people change in this direction", "people are more evenly split"],
+               loc="lower center", bbox_to_anchor=(.45, -.02), ncol=2, frameon=False, fontsize=11)
+    save(fig, name)
+
+
+def task_heads(r, z):
+    names = r["tasks"]
+    size_and_consistency([("AVERAGE OF 10 TASKS", z["average"])] + [(t, z[t]) for t in names + ["eyes closed"]],
+                         .4, "Oxygen-rich blood compared with rest", (2, 6), "task_heads.png")
+    size_and_consistency([(t, z[f"{t}|own"]) for t in names],
+                         .3, "Oxygen-rich blood compared with\nthe average of the 10 tasks", (2, 5), "task_heads_distinctive.png")
 
 
 def age_change(r):
@@ -266,7 +284,8 @@ if __name__ == "__main__":
     arrays = np.load("results/task_map.npz")
     task_pca(tasks, arrays)
     task_correlation(tasks)
-    task_heads(tasks, arrays)
+    with open("results/shared.json") as f:
+        task_heads(json.load(f), np.load("results/shared_maps.npz"))
     with open("results/age.json") as f:
         age_change(json.load(f))
     with open("results/areas.json") as f:

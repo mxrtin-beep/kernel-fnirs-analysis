@@ -60,8 +60,9 @@ def windows(task, ev, end):
     return [(a, min(b, last.max(), end)) for a, b in zip(starts, stops)]
 
 
-def patterns(path, task, ev, names):
-    """{condition: {signal: measure x region}}, response relative to eyes-open rest."""
+def patterns(path, task, ev, names, scale=True):
+    """{condition: {signal: measure x region}}, response relative to eyes-open rest, in units
+    of the recording's own noise (scale=True) or in the units it was recorded in."""
     with np.load(path) as z:
         z = {k: z[k] for k in ("t", "long", "short", "temp")}
     out = {}
@@ -86,9 +87,9 @@ def patterns(path, task, ev, names):
         long, short = z["long"][keep], z["short"][keep]
         plain, n = np.column_stack([x, drift]), x.shape[1]
         comps = blocks.scalp_components(short, drift)
-        fits = {"brain": np.concatenate([blocks.fit(long[:, m], np.column_stack([plain, c]), n)
+        fits = {"brain": np.concatenate([blocks.fit(long[:, m], np.column_stack([plain, c]), n, scale)
                                          for m, c in zip(((0, 1), (2, 3)), comps)], axis=1),
-                "scalp": blocks.fit(short, plain, n)}
+                "scalp": blocks.fit(short, plain, n, scale)}
         for i, c in enumerate(conditions):
             # the battery's eyes-closed rest occurs in every window: average them
             out.setdefault(c, []).append({s: v[i] for s, v in fits.items()})
@@ -96,25 +97,26 @@ def patterns(path, task, ev, names):
     return {c: {s: np.mean([r[s] for r in v], 0) for s in SIGNALS} for c, v in out.items() if c in wanted}
 
 
-def one(path, task, sub, ses, names):
+def one(path, task, sub, ses, names, scale=True):
     ev = blocks.events("cognitivebattery" if task == "battery_full" else task, sub, ses, rest=True)
-    return [(sub, ses, task, c, v) for c, v in patterns(path, task, ev, names).items()]
+    return [(sub, ses, task, c, v) for c, v in patterns(path, task, ev, names, scale).items()]
 
 
-def collect():
+def collect(scale=True):
     """Every recording's patterns, averaged to one per person, condition and dataset."""
-    if CACHE.exists():
-        return pickle.loads(CACHE.read_bytes())
+    cache = CACHE if scale else CACHE.with_name("task_patterns_unscaled.pkl")
+    if cache.exists():
+        return pickle.loads(cache.read_bytes())
     jobs = [(f, t, s, v, n) for t, n in {"battery_full": BATTERY, **SEPARATE}.items()
             for f, s, v in blocks.names(t)]
-    rows = [r for part in Parallel(4)(delayed(one)(*j) for j in jobs) for r in part]
+    rows = [r for part in Parallel(4)(delayed(one)(*j, scale) for j in jobs) for r in part]
     grouped = {}
     for sub, _, task, cond, v in rows:
         where = "battery" if task == "battery_full" else "separate"
         grouped.setdefault((where, cond), {}).setdefault(sub, []).append(v)
     out = {k: (np.array(sorted(p)), {s: np.stack([np.mean([v[s] for v in p[q]], 0) for q in sorted(p)])
                                      for s in SIGNALS}) for k, p in grouped.items()}
-    CACHE.write_bytes(pickle.dumps(out))
+    cache.write_bytes(pickle.dumps(out))
     return out
 
 

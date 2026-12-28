@@ -80,14 +80,14 @@ def scalp_components(short, nuis, n=4):
     return out
 
 
-def fit(y, design, n_blocks):
-    """Block betas in units of residual noise; y is time x anything (NaN columns kept)."""
+def fit(y, design, n_blocks, scale=True):
+    """Block betas, in units of residual noise unless scale=False; y is time x anything (NaN columns kept)."""
     flat = y.reshape(len(y), -1).astype(float)
     ok = np.isfinite(flat).all(0)
     b, *_ = np.linalg.lstsq(design, flat[:, ok], rcond=None)
     sd = (flat[:, ok] - design @ b).std(0) + 1e-12
     out = np.full((n_blocks, flat.shape[1]), np.nan)
-    out[:, ok] = b[:n_blocks] / sd
+    out[:, ok] = b[:n_blocks] / (sd if scale else 1)
     return out.reshape(n_blocks, *y.shape[1:])
 
 

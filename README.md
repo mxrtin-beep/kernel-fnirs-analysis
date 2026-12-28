@@ -1,16 +1,18 @@
 # kernel-fnirs-analysis
 
 What can a wearable headset that tracks blood oxygen in the brain tell us about what someone is doing?
-Four questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1):
+Five questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1):
 
 1. [Which brain areas does each task use?](#which-brain-areas-does-each-task-use) Mostly the expected
    ones: visual areas for looking, movement areas for pressing keys, the upper back of the head for n-back.
-2. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
+2. [What do all tasks share, and what is distinctive?](#what-do-all-tasks-share-and-what-is-distinctive)
+   Most raise the middle of the head more than its edges. The scalp is part of that, and the cause is unclear.
+3. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
    share a pattern. Memory tasks do not form a group of their own.
    [Age](#does-age-change-the-picture) does not clearly rearrange them.
-3. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
+4. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
    reasoning, yes. For location memory, mostly not.
-4. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
+5. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
 
 ## The data
 
@@ -21,17 +23,17 @@ response peaks about 5 seconds late) and relative (it shows change, not an absol
 
 | Recording | What people did | Recordings | Used for |
 |---|---|---|---|
-| 30-minute battery | Seven tasks back to back, with 45 s of rest between them | 409 (303 people) | 1, 2, 3 |
-| N-back | Spot an item that matches the one 1 or 2 steps earlier | 346, plus 106 with 2-back only | 1, 2, 3 |
-| Trail making | Connect numbers, or numbers and letters, in order | 346 | 1, 2, 3 |
-| Verbal fluency | Say words for a letter or category; recite weekdays as a control | 347 | 1, 2, 3 |
-| Reasoning | Odd-one-out puzzles, easy and hard | 347 | 1, 2, 3 |
-| Location memory | Remember where 2 or 4 objects were | 346 | 1, 2, 3 |
-| Word list | Learn words, judge odd or even as a distraction, recall aloud later | 345 + 345 | 1, 2 |
-| Pairs | Learn face and job pairs, with a detection task between, then get tested | 106 + 106 | 1, 2 |
-| Go/no-go | Respond to some items, hold back on others | 106 | 1, 2 |
-| Eyes open or closed | Rest | 106 | 1, 2 |
-| Movie | Watch *Inscapes*, an abstract animation | 755 | 3, 4 |
+| 30-minute battery | Seven tasks back to back, with 45 s of rest between them | 409 (303 people) | 1, 2, 3, 4 |
+| N-back | Spot an item that matches the one 1 or 2 steps earlier | 346, plus 106 with 2-back only | 1, 2, 3, 4 |
+| Trail making | Connect numbers, or numbers and letters, in order | 346 | 1, 2, 3, 4 |
+| Verbal fluency | Say words for a letter or category; recite weekdays as a control | 347 | 1, 2, 3, 4 |
+| Reasoning | Odd-one-out puzzles, easy and hard | 347 | 1, 2, 3, 4 |
+| Location memory | Remember where 2 or 4 objects were | 346 | 1, 2, 3, 4 |
+| Word list | Learn words, judge odd or even as a distraction, recall aloud later | 345 + 345 | 1, 2, 3 |
+| Pairs | Learn face and job pairs, with a detection task between, then get tested | 106 + 106 | 1, 2, 3 |
+| Go/no-go | Respond to some items, hold back on others | 106 | 1, 2, 3 |
+| Eyes open or closed | Rest | 106 | 1, 2, 3 |
+| Movie | Watch *Inscapes*, an abstract animation | 755 | 4, 5 |
 
 Individual answers and scores are not in the dataset, so nothing here can be tied to performance.
 
@@ -84,6 +86,47 @@ the 90 cells. This is the clearest separation of brain from scalp in this projec
 - An empty cell means no clear change, not proof of none. Some separate recordings have only 53 people.
 - About 30 people are in both sets of recordings, so the two are not fully independent.
 
+# What do all tasks share, and what is distinctive?
+
+![Each task compared with rest](figures/task_heads.png)
+
+*The battery (303 people), seen from above with the nose at the top. **Color is the size of the change** from eyes-open
+rest for the middle person: red means more oxygen-rich blood, blue means less. **A black outline marks consistency:** at
+least 60% of people change in that direction (a coin flip would give 50%).*
+
+The size is in picoseconds (ps), trillionths of a second. Oxygen-rich blood absorbs light, and late light
+most of all, so more of it makes the average light arrive slightly earlier. The changes are tiny: 0.4 ps is a big one here.
+
+**Nearly every task raises the middle of the head more than its edges.** Comparing the two directly, 9 of the
+10 battery tasks show it. Recalling pairs does not, and closing the eyes does the opposite.
+The average of the ten tasks accounts for about 40% of the pattern in the individual maps.
+
+## What is distinctive about each task
+
+![Each task compared with the average task](figures/task_heads_distinctive.png)
+
+*The same maps after subtracting each person's average over the ten tasks. Note the smaller color range.*
+
+- **Reasoning:** less than other tasks in the middle of the forehead, more in the visual area.
+- **Go/no-go:** more in the middle of the forehead.
+- **Verbal fluency:** much less in the visual area.
+- **Recognizing faces:** more in the visual area.
+- **N-back:** slightly more at the sides of the forehead and in the visual area.
+- **Recalling pairs:** less in part of the middle forehead.
+- **Learning pairs, detection, trail making and reciting weekdays:** little that is consistent from person to person.
+
+## Where could the shared rise in the middle come from?
+
+| Possible source | Check | Result |
+|---|---|---|
+| The scalp | Does it show in channels that only reach the scalp? | **Yes, clearly.** The scalp's average map resembles the brain one (r = 0.47). But the rise survives removing the scalp signal, and there oxygen-poor blood falls too, as in working brain. So scalp is part of it, but probably not all |
+| The rest periods | A quirk of rest would lift every task, including speaking | **Not on its own.** Speaking tasks show the rise in the battery but not in the separate recordings. Rest could still add to it |
+| Responding by hand | Is it bigger in tasks answered by hand than in speaking tasks, in the same people? | **Unclear.** Yes in the separate recordings (p < 0.001), no difference in the battery (p = 0.75) |
+
+So the shared pattern is real and repeatable, but this dataset does not say what causes it. It should not be read
+as a "thinking" signal. The middle and edge were defined after the pattern was noticed, so this describes it
+rather than being an independent test. Numbers are in `results/shared.json`.
+
 # Which tasks look alike?
 
 ## Findings
@@ -125,10 +168,6 @@ distances matter: far from rest means a big response, and nearby means a similar
 
 *How alike each pair of tasks is, corrected for noise. Red: alike. Blue: opposite. Similar tasks are
 placed next to each other.*
-
-![Each task compared with rest](figures/task_heads.png)
-
-*Oxygenated blood in the battery, seen from above with the nose up. Red: higher than at rest.*
 
 ## The logic, step by step
 
@@ -303,12 +342,13 @@ python -m cognitive_load.preprocess nback recall intelligence restinscape verbal
     cognitivebattery encoding retrieval twoback gonogo palencoding palretrieval resteyes battery_full
 python -m cognitive_load.task_map          # which tasks look alike
 python -m cognitive_load.areas             # which brain areas each task uses
+python -m cognitive_load.shared            # what tasks share, and what is distinctive
 python -m cognitive_load.age               # does age change it
 python -m cognitive_load.run               # harder versus easier
 python -m cognitive_load.figures
 ```
 
-Every number is in `results/areas.json`, `results/task_map.json`, `results/age.json` and `results/load.json`.
+Every number is in `results/areas.json`, `results/shared.json`, `results/task_map.json`, `results/age.json` and `results/load.json`.
 
 # The movie
 
