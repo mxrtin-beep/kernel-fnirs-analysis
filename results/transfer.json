@@ -1,0 +1,58 @@
+{
+ "ses-5 to ses-1, from 0 s, brain": {
+  "viewers": 169,
+  "accuracy": 0.14727,
+  "chance": 0.11111,
+  "rank": 0.53526,
+  "p": 0.0005
+ },
+ "ses-5 to ses-2, from 0 s, brain": {
+  "viewers": 119,
+  "accuracy": 0.17554,
+  "chance": 0.11111,
+  "rank": 0.57633,
+  "p": 0.0005
+ },
+ "ses-5 to ses-1, from 0 s, scalp": {
+  "viewers": 169,
+  "accuracy": 0.17094,
+  "chance": 0.11111,
+  "rank": 0.57561,
+  "p": 0.0005
+ },
+ "ses-5 to ses-2, from 0 s, scalp": {
+  "viewers": 119,
+  "accuracy": 0.29318,
+  "chance": 0.11111,
+  "rank": 0.70833,
+  "p": 0.0005
+ },
+ "ses-5 to ses-1, from 30 s, brain": {
+  "viewers": 169,
+  "accuracy": 0.14539,
+  "chance": 0.14286,
+  "rank": 0.50197,
+  "p": 0.41179
+ },
+ "ses-5 to ses-2, from 30 s, brain": {
+  "viewers": 119,
+  "accuracy": 0.16086,
+  "chance": 0.14286,
+  "rank": 0.53922,
+  "p": 0.08996
+ },
+ "ses-5 to ses-1, from 30 s, scalp": {
+  "viewers": 169,
+  "accuracy": 0.16653,
+  "chance": 0.14286,
+  "rank": 0.4993,
+  "p": 0.02399
+ },
+ "ses-5 to ses-2, from 30 s, scalp": {
+  "viewers": 119,
+  "accuracy": 0.2545,
+  "chance": 0.14286,
+  "rank": 0.62485,
+  "p": 0.0005
+ }
+}
