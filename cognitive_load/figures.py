@@ -3,6 +3,7 @@ import json
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Ellipse
 from scipy.cluster.hierarchy import leaves_list, linkage
@@ -205,6 +206,57 @@ def age_change(r):
     save(fig, "age.png")
 
 
+ORDER = ("reasoning", "trail making", "n-back", "recalling pairs", "learning pairs", "recognizing faces",
+         "go/no-go", "detection", "reciting weekdays", "verbal fluency", "eyes closed",
+         "location memory", "learning words", "odd or even", "recalling words")
+ONE_SET = 4                       # the last rows were recorded in one set only
+FILL = {2: RED, 1: "#f6c3c0", 0: MID, -1: "#bcd3f0", -2: BLUE}
+
+
+def brain_areas(r):
+    """Where the areas are, and which of them each task raises or lowers."""
+    table = pd.read_csv("results/region_areas.csv")
+    fig, (head, a) = plt.subplots(1, 2, figsize=(19, 7.8), gridspec_kw={"width_ratios": [7, 11]})
+    xy = flatten()
+    plain = table.area.str.replace(", left", "").str.replace(", right", "")
+    tint = dict(zip(plain.unique(), ("#cfe0f5", "#f9d9c8", "#c9ecdd", "#f7e6b5", "#e3dcf7", "#f8d5e2", "#d5d3c9")))
+    head.scatter(*xy.T, s=620, c=[tint[p] for p in plain], edgecolor=SURFACE, lw=1.5)
+    for name in r["battery"]["brain"]["areas"]:
+        x, y = xy[(table.area == name).to_numpy()].mean(0)
+        text = name.replace(", ", "\n").replace("middle forehead", "middle\nforehead").replace("side forehead", "side\nforehead")
+        text = text.replace("movement planning", "movement\nplanning").replace("movement and touch", "movement\nand touch")
+        text = text.replace("above the ear", "above\nthe ear").replace("upper back", "upper\nback")
+        head.text(x, y, text, ha="center", va="center", fontsize=10.5, color=INK, linespacing=.95,
+                  bbox=dict(boxstyle="round,pad=.2", fc=SURFACE, ec="none", alpha=.7))
+    head.set(aspect="equal", xlim=(-1.75, 1.75), ylim=(-1.85, 1.7))
+    head.axis("off")
+    head.set_title("The areas, seen from above (nose at the top)", fontsize=11, loc="center")
+    areas = r["battery"]["brain"]["areas"]
+    for i, task in enumerate(ORDER):
+        y = i + (.5 if i >= len(ORDER) - ONE_SET else 0)
+        for j, v in enumerate(r["summary"][task]):
+            a.add_patch(plt.Rectangle((j - .47, y - .45), .94, .9, color=FILL[v], lw=0))
+            if v:
+                a.text(j, y, "up" if v > 0 else "down", ha="center", va="center", fontsize=9.5,
+                       color="white" if abs(v) == 2 else INK, weight="bold" if abs(v) == 2 else "normal")
+    rows = [i + (.5 if i >= len(ORDER) - ONE_SET else 0) for i in range(len(ORDER))]
+    a.set_xlim(-.55, len(areas) - .45)
+    a.set_ylim(rows[-1] + .55, -.55)
+    a.set_yticks(rows, ORDER, fontsize=11, color=INK)
+    a.set_xticks(range(len(areas)), [n.replace(", ", "\n").replace(" and ", "\nand ").replace("movement planning", "movement\nplanning")
+                                     .replace(" forehead", "\nforehead").replace("above the", "above\nthe").replace("upper back", "upper\nback")
+                                     for n in areas], fontsize=9.5)
+    a.xaxis.tick_top()
+    a.tick_params(length=0)
+    a.grid(False)
+    a.spines[:].set_visible(False)
+    keys = [plt.Rectangle((0, 0), 1, 1, color=FILL[v]) for v in (2, 1, 0, -1, -2)]
+    a.legend(keys, ["up, both sets of recordings", "up, one set", "no clear change", "down, one set", "down, both sets"],
+             loc="upper center", bbox_to_anchor=(.45, -.01), ncol=5, frameon=False, fontsize=10)
+    fig.tight_layout()
+    save(fig, "brain_areas.png")
+
+
 if __name__ == "__main__":
     with open("results/load.json") as f:
         transfer(json.load(f))
@@ -217,3 +269,5 @@ if __name__ == "__main__":
     task_heads(tasks, arrays)
     with open("results/age.json") as f:
         age_change(json.load(f))
+    with open("results/areas.json") as f:
+        brain_areas(json.load(f))

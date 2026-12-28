@@ -1,14 +1,16 @@
 # kernel-fnirs-analysis
 
 What can a wearable headset that tracks blood oxygen in the brain tell us about what someone is doing?
-Three questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1):
+Four questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1):
 
-1. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
+1. [Which brain areas does each task use?](#which-brain-areas-does-each-task-use) Mostly the expected
+   ones: visual areas for looking, movement areas for pressing keys, the upper back of the head for n-back.
+2. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
    share a pattern. Memory tasks do not form a group of their own.
    [Age](#does-age-change-the-picture) does not clearly rearrange them.
-2. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
+3. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
    reasoning, yes. For location memory, mostly not.
-3. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
+4. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
 
 ## The data
 
@@ -19,19 +21,68 @@ response peaks about 5 seconds late) and relative (it shows change, not an absol
 
 | Recording | What people did | Recordings | Used for |
 |---|---|---|---|
-| 30-minute battery | Seven tasks back to back, with 45 s of rest between them | 409 (303 people) | 1, 2 |
-| N-back | Spot an item that matches the one 1 or 2 steps earlier | 346, plus 106 with 2-back only | 1, 2 |
-| Trail making | Connect numbers, or numbers and letters, in order | 346 | 1, 2 |
-| Verbal fluency | Say words for a letter or category; recite weekdays as a control | 347 | 1, 2 |
-| Reasoning | Odd-one-out puzzles, easy and hard | 347 | 1, 2 |
-| Location memory | Remember where 2 or 4 objects were | 346 | 1, 2 |
-| Word list | Learn words, judge odd or even as a distraction, recall aloud later | 345 + 345 | 1 |
-| Pairs | Learn face and job pairs, with a detection task between, then get tested | 106 + 106 | 1 |
-| Go/no-go | Respond to some items, hold back on others | 106 | 1 |
-| Eyes open or closed | Rest | 106 | 1 |
-| Movie | Watch *Inscapes*, an abstract animation | 755 | 2, 3 |
+| 30-minute battery | Seven tasks back to back, with 45 s of rest between them | 409 (303 people) | 1, 2, 3 |
+| N-back | Spot an item that matches the one 1 or 2 steps earlier | 346, plus 106 with 2-back only | 1, 2, 3 |
+| Trail making | Connect numbers, or numbers and letters, in order | 346 | 1, 2, 3 |
+| Verbal fluency | Say words for a letter or category; recite weekdays as a control | 347 | 1, 2, 3 |
+| Reasoning | Odd-one-out puzzles, easy and hard | 347 | 1, 2, 3 |
+| Location memory | Remember where 2 or 4 objects were | 346 | 1, 2, 3 |
+| Word list | Learn words, judge odd or even as a distraction, recall aloud later | 345 + 345 | 1, 2 |
+| Pairs | Learn face and job pairs, with a detection task between, then get tested | 106 + 106 | 1, 2 |
+| Go/no-go | Respond to some items, hold back on others | 106 | 1, 2 |
+| Eyes open or closed | Rest | 106 | 1, 2 |
+| Movie | Watch *Inscapes*, an abstract animation | 755 | 3, 4 |
 
 Individual answers and scores are not in the dataset, so nothing here can be tied to performance.
+
+# Which brain areas does each task use?
+
+## Findings
+
+![Brain areas by task](figures/brain_areas.png)
+
+*Each row is a task compared with resting with eyes open. "Up" means the area looks more active than at
+rest, "down" less active. Dark cells showed up in both the battery and the separate recordings, pale
+cells in only one. The last four tasks were only recorded once.*
+
+The dark cells mostly match what textbooks would predict:
+
+1. **Looking at things uses the visual area.** It rises in reasoning, trail making, n-back and recalling
+   pairs. It falls when people close their eyes, and when they search for words aloud.
+2. **Pressing keys uses the left movement area,** which controls the right hand. It rises in reasoning,
+   trail making, recalling pairs and go/no-go. In reasoning and trail making it rises more than the right
+   side in both sets of recordings.
+3. **N-back uses the upper back of the head and movement planning,** areas tied to holding and
+   updating information. The sides of the forehead, the classic working memory area, rise too, but
+   only in the battery.
+4. **The middle of the forehead quiets down in reasoning.** This area tends to be busier when the mind
+   wanders, so it drops when people concentrate.
+
+## The logic
+
+1. **Name the areas.** Each of the 80 head positions gets the name of the brain area under it, from a
+   standard brain atlas (AAL3). The list is in `results/region_areas.csv`.
+2. **Ask for two signs, not one.** Working brain tissue draws in fresh blood, so oxygen-rich blood rises
+   *and* oxygen-poor blood falls. We only write "up" when both happen, and "down" when both reverse.
+   Skin blood flow or a faster heartbeat usually pushes both the same way.
+3. **Use the light that went deepest.** Light that takes longer to come back has traveled deeper, so we use
+   arrival time instead of brightness. We chose it after seeing both. Brightness shows fewer changes (it
+   confirms 20 of the 90 cells across the two sets), and never the opposite direction.
+4. **Correct for many tests.** About 5% of the "up" and "down" cells in each set could still be false
+   alarms, which is why the dark cells matter more.
+
+**Is it just the scalp?** Mostly not. Scalp-only channels, put through the same test, reproduce only 5 of
+the 90 cells. This is the clearest separation of brain from scalp in this project.
+
+## Limits
+
+- "Uses" means "differs from rest". Screens, key presses and speech are part of every task, and much of
+  the picture is about seeing and moving, not thinking.
+- The headset reaches only the outer surface, about 1 to 2 cm in. It misses deep areas such as the
+  hippocampus, which matters most for forming memories, and covers little of the lower visual and temporal areas.
+- Areas are approximate: positions are nominal for each headset, not measured on each person.
+- An empty cell means no clear change, not proof of none. Some separate recordings have only 53 people.
+- About 30 people are in both sets of recordings, so the two are not fully independent.
 
 # Which tasks look alike?
 
@@ -251,12 +302,13 @@ recordings, not on the tasks.
 python -m cognitive_load.preprocess nback recall intelligence restinscape verbalfluency tmt \
     cognitivebattery encoding retrieval twoback gonogo palencoding palretrieval resteyes battery_full
 python -m cognitive_load.task_map          # which tasks look alike
+python -m cognitive_load.areas             # which brain areas each task uses
 python -m cognitive_load.age               # does age change it
 python -m cognitive_load.run               # harder versus easier
 python -m cognitive_load.figures
 ```
 
-Every number is in `results/task_map.json`, `results/age.json` and `results/load.json`.
+Every number is in `results/areas.json`, `results/task_map.json`, `results/age.json` and `results/load.json`.
 
 # The movie
 
