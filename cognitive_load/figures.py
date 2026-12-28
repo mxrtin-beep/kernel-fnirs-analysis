@@ -1,14 +1,18 @@
-"""Figures for the README, from results/load.json and results/load_maps.npz."""
+"""Figures for the README, from the files in results/."""
 import json
 
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Ellipse
+from scipy.cluster.hierarchy import leaves_list, linkage
+from scipy.spatial.distance import squareform
 
 from fnirs_movie.figures import BLUE, INK, MUTED, SURFACE, save
 from fnirs_movie.preprocess import region_centres
 
 from .run import TASKS
+from .task_map import MEMORY, SPEAKING
 
 RED, MID = "#e34948", "#f0efec"
 DIVERGING = LinearSegmentedColormap.from_list("load", [BLUE, MID, RED])
@@ -43,28 +47,129 @@ def transfer(r):
     save(fig, "load_transfer.png")
 
 
-def head_maps(z):
-    """Hard minus easy, oxygenated blood, seen from above with the nose up."""
+def flatten():
+    """Region centres on a flat head seen from above, nose up."""
     p = region_centres()
     q = p - np.array([0, np.mean([p[:, 1].min(), p[:, 1].max()]), 0])
     up = np.arccos(np.clip((q[:, 2] - q[:, 2].min()) / np.ptp(q[:, 2]), 0, 1))
-    flat = q[:, :2] / np.linalg.norm(q[:, :2], axis=1, keepdims=True) * up[:, None]
+    return q[:, :2] / np.linalg.norm(q[:, :2], axis=1, keepdims=True) * up[:, None]
+
+
+def draw_head(ax, values, limit, size):
+    dots = ax.scatter(*flatten().T, c=values, cmap=DIVERGING, vmin=-limit, vmax=limit, s=size,
+                      edgecolor=MUTED, lw=.5, plotnonfinite=False)
+    ax.set(aspect="equal", xlim=(-1.9, 1.9), ylim=(-1.95, 1.95))
+    ax.axis("off")
+    return dots
+
+
+def head_maps(z):
+    """Hard minus easy, oxygenated blood, seen from above with the nose up."""
     fig, ax = plt.subplots(1, 3, figsize=(12, 4.4))
     for a, t in zip(ax, TASKS):
-        m = z[f"brain|{t}"][0]
-        dots = a.scatter(*flat.T, c=m, cmap=DIVERGING, vmin=-5, vmax=5, s=170, edgecolor=MUTED, lw=.5)
+        dots = draw_head(a, z[f"brain|{t}"][0], 5, 170)
         a.set_title(t, fontsize=11, loc="center")
         a.text(0, 1.78, "front", ha="center", color=MUTED, fontsize=9)
         a.text(0, -1.86, "back", ha="center", color=MUTED, fontsize=9)
-        a.set(aspect="equal", xlim=(-1.9, 1.9), ylim=(-1.95, 1.95))
-        a.axis("off")
     bar = fig.colorbar(dots, ax=ax, shrink=.7, pad=.02)
     bar.set_label("Oxygenated blood: harder higher (+)\nor easier higher (-), t value")
     bar.outline.set_visible(False)
     save(fig, "load_maps.png")
 
 
+KINDS = (("Memory", "#2a78d6"), ("Speaking aloud", "#eb6834"), ("Puzzles and quick reactions", "#1baf7a"))
+# label offsets (points) that keep names clear of each other
+NUDGE = {("battery", "verbal fluency"): (9, 6, "left"), ("battery", "reciting weekdays"): (9, -6, "left"),
+         ("separate", "n-back"): (-9, 0, "right"), ("separate", "learning pairs"): (9, 4, "left"),
+         ("separate", "go/no-go"): (-9, 0, "right"), ("separate", "recognizing faces"): (5, 12, "left"),
+         ("separate", "location memory"): (0, -14, "center"), ("separate", "reciting weekdays"): (-9, 0, "right"),
+         ("separate", "verbal fluency"): (9, 0, "left")}
+
+
+def kind(task):
+    return 0 if task in MEMORY else 1 if task in SPEAKING else 2
+
+
+def task_pca(r, z):
+    fig, ax = plt.subplots(1, 2, figsize=(14, 6.2))
+    titles = {"battery": "The 30-minute battery (303 people)", "separate": "Tasks recorded separately (205 and 53 people)"}
+    for a, (w, title) in zip(ax, titles.items()):
+        names = [t for t in r["brain"][w]["tasks"] if t != "eyes closed"]
+        points, cloud, rest = (z[f"brain|{w}|{k}"] for k in ("points", "cloud", "rest"))
+        for i, t in enumerate(names):
+            color = KINDS[kind(t)][1]
+            size, turn = np.linalg.eigh(np.cov(cloud[:, i].T))
+            a.add_patch(Ellipse(points[i], *(2 * np.sqrt(size)), angle=np.degrees(np.arctan2(*turn[::-1, 0])),
+                                facecolor=color, alpha=.15, lw=0))
+            a.plot(*points[i], "o", ms=9, color=color, mec=SURFACE, mew=2)
+            dx, dy, ha = NUDGE.get((w, t), (9, 0, "left"))
+            a.annotate(t, points[i], (dx, dy), textcoords="offset points", ha=ha, va="center", fontsize=10)
+        a.plot(*rest, "X", ms=11, color=INK, mec=SURFACE, mew=1.5)
+        dx, dy, ha = NUDGE.get((w, "rest"), (10, 0, "left"))
+        a.annotate("REST", rest, (dx, dy), textcoords="offset points", ha=ha, va="center", weight="bold")
+        v = r["brain"][w]["variance explained"]
+        a.set(aspect="equal", xticklabels=[], yticklabels=[],
+              xlabel=f"Component 1 ({100 * v[0]:.0f}% of the differences between tasks)",
+              ylabel=f"Component 2 ({100 * v[1]:.0f}%)")
+        a.margins(x=.2, y=.1)
+        a.set_title(title, fontsize=11)
+        a.tick_params(length=0)
+    dots = [plt.Line2D([], [], marker="o", ls="", ms=9, color=c) for _, c in KINDS]
+    fig.legend(dots, [n for n, _ in KINDS], loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(.5, -.03))
+    fig.tight_layout()
+    save(fig, "task_pca.png")
+
+
+def task_correlation(r):
+    fig, ax = plt.subplots(1, 2, figsize=(17, 7.6), gridspec_kw={"width_ratios": [11, 15]})
+    for a, (w, title) in zip(ax, (("battery", "The 30-minute battery"), ("separate", "Tasks recorded separately"))):
+        o = r["brain"][w]
+        m = np.array(o["correlation"]["r"])
+        d = 1 - np.clip((m + m.T) / 2, -1, 1)
+        np.fill_diagonal(d, 0)
+        order = leaves_list(linkage(squareform(d, checks=False), "average", optimal_ordering=True))
+        m = m[np.ix_(order, order)]
+        names = [o["tasks"][i] for i in order]
+        shown = np.ma.masked_where(np.eye(len(m), dtype=bool), m)
+        a.imshow(shown, cmap=DIVERGING, vmin=-1, vmax=1)
+        for i in range(len(m)):
+            for j in range(len(m)):
+                if i != j:
+                    a.text(j, i, f"{m[i, j]:.1f}".replace("-0.0", "0.0"), ha="center", va="center", fontsize=9, color=INK)
+        a.set_xticks(range(len(m)), names, rotation=40, ha="right")
+        a.set_yticks(range(len(m)), names)
+        a.set_xticks(np.arange(len(m) + 1) - .5, minor=True)
+        a.set_yticks(np.arange(len(m) + 1) - .5, minor=True)
+        a.grid(False)
+        a.grid(which="minor", color=SURFACE, lw=2)
+        a.tick_params(which="both", length=0)
+        a.spines[:].set_visible(False)
+        a.set_title(title, fontsize=12)
+    fig.tight_layout()
+    save(fig, "task_correlation.png")
+
+
+def task_heads(r, z):
+    names, head = r["brain"]["battery"]["tasks"], z["brain|battery|head"]
+    fig, ax = plt.subplots(2, 6, figsize=(15, 5.2), gridspec_kw=dict(hspace=.12, wspace=.05))
+    for a in ax.flat:
+        a.axis("off")
+    for a, t, h in zip(ax.flat, names, head):
+        dots = draw_head(a, h, .8, 62)
+        a.set_title(t, fontsize=11, loc="center")
+    bar = fig.colorbar(dots, ax=ax, shrink=.7, pad=.02)
+    bar.set_label("Oxygenated blood compared with rest\n(in units of the spread between people)")
+    bar.outline.set_visible(False)
+    save(fig, "task_heads.png")
+
+
 if __name__ == "__main__":
     with open("results/load.json") as f:
         transfer(json.load(f))
     head_maps(np.load("results/load_maps.npz"))
+    with open("results/task_map.json") as f:
+        tasks = json.load(f)
+    arrays = np.load("results/task_map.npz")
+    task_pca(tasks, arrays)
+    task_correlation(tasks)
+    task_heads(tasks, arrays)

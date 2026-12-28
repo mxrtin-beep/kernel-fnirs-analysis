@@ -1,14 +1,128 @@
 # kernel-fnirs-analysis
 
-Questions asked of the [Kernel Flow2 fNIRS dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1)
-(480 adults, a movie and a dozen thinking tasks):
+What can a wearable headset that tracks blood oxygen in the brain tell us about what someone is doing?
+Three questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datasets/ds009191/versions/1.0.1):
 
-1. [Do different tasks share a "cognitive load" signal?](#cognitive-load) Partly.
-2. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
+1. [Which tasks look alike in the brain, compared with rest?](#which-tasks-look-alike) Most tasks
+   share a pattern. Memory tasks do not form a group of their own.
+2. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
+   reasoning, yes. For location memory, mostly not.
+3. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
 
-# Cognitive load
+## The data
 
-## What we found
+480 adults aged 18 to 87 wore a headset that shines near-infrared light into the head and measures
+what comes back, about 5 times a second. Oxygen-rich and oxygen-poor blood absorb the light
+differently, so each spot on the head gives a trace of blood oxygen over time. It is slow (a
+response peaks about 5 seconds late) and relative (it shows change, not an absolute level).
+
+| Recording | What people did | Recordings | Used for |
+|---|---|---|---|
+| 30-minute battery | Seven tasks back to back, with 45 s of rest between them | 409 (303 people) | 1, 2 |
+| N-back | Spot an item that matches the one 1 or 2 steps earlier | 346, plus 106 with 2-back only | 1, 2 |
+| Trail making | Connect numbers, or numbers and letters, in order | 346 | 1, 2 |
+| Verbal fluency | Say words for a letter or category; recite weekdays as a control | 347 | 1, 2 |
+| Reasoning | Odd-one-out puzzles, easy and hard | 347 | 1, 2 |
+| Location memory | Remember where 2 or 4 objects were | 346 | 1, 2 |
+| Word list | Learn words, judge odd or even as a distraction, recall aloud later | 345 + 345 | 1 |
+| Pairs | Learn face and job pairs, with a detection task between, then get tested | 106 + 106 | 1 |
+| Go/no-go | Respond to some items, hold back on others | 106 | 1 |
+| Eyes open or closed | Rest | 106 | 1 |
+| Movie | Watch *Inscapes*, an abstract animation | 755 | 2, 3 |
+
+Individual answers and scores are not in the dataset, so nothing here can be tied to performance.
+
+# Which tasks look alike?
+
+## Findings
+
+![Map of the tasks](figures/task_pca.png)
+
+*Each dot is a task. Dots close together have similar patterns across the head. The black cross is
+rest. Shaded areas show how much a dot moves when different people are sampled (one standard
+deviation). The two maps come from different recordings. The axes have no units: only distances matter.*
+
+1. **Most tasks share a pattern.** In the battery, two different tasks correlate at 0.61 on average
+   (1 is identical, 0 is unrelated). In the silent tasks, blood oxygen tends to fall in the middle
+   of the forehead and rise at the top of the head, compared with rest.
+2. **Memory tasks are not a group of their own.** They are no more alike (0.69) than they are like the
+   puzzle and reaction tasks (0.62; p = 0.24), and the separate recordings agree (0.37 against 0.44).
+   So we see no signature that belongs to memory in particular.
+3. **Some tasks are close in both sets of recordings:**
+
+   | Pair | Battery | Recorded separately |
+   |---|---|---|
+   | Reasoning and trail making | 0.87 (0.81 to 0.93) | 0.93 (0.88 to 0.98) |
+   | Detection and go/no-go | 0.85 (0.74 to 0.95) | 0.95 (0.64 to 1) |
+   | N-back and learning pairs | 0.80 (0.71 to 0.88) | 0.90 (0.69 to 1) |
+   | Reciting weekdays and verbal fluency | 0.77 (0.68 to 0.87) | 0.75 (0.62 to 0.84) |
+   | Reasoning and recalling pairs | 0.74 (0.63 to 0.84) | 0.87 (0.70 to 1) |
+
+4. **Reasoning is the furthest from rest** in both maps.
+5. **Speaking is far from reasoning in both** (0.27 and 0.07), but its place relative to the other
+   tasks is not settled. Verbal fluency resembles n-back in the battery (0.53) and is its opposite in
+   the separate recordings (-0.39).
+6. **This is not clearly brain activity.** Channels that only reach the scalp give a similar picture
+   (the two battery tables correlate at 0.75).
+
+![Correlation between tasks](figures/task_correlation.png)
+
+*How alike each pair of tasks is, corrected for noise. Red: alike. Blue: opposite. Similar tasks are
+placed next to each other.*
+
+![Each task compared with rest](figures/task_heads.png)
+
+*Oxygenated blood in the battery, seen from above with the nose up. Red: higher than at rest.*
+
+## The logic, step by step
+
+1. **Compare each task with rest nearby.** For each person and each of 80 head regions, we estimate how
+   far the signal moves during a task from eyes-open rest. In the battery each task is compared with
+   the rest just before and after it, so slow drift over 30 minutes cannot pass for a task effect.
+   Eyes-closed rest and instruction screens are modeled separately, so they do not count as rest.
+2. **Remove what is not the task:** slow drift, headset temperature, and the signal shared with
+   scalp-only channels.
+3. **Average over people** to get one map of the head per task. We then subtract each map's average
+   over the head, so tasks are compared on *where* they change, not on how much overall.
+4. **Correlate the maps.** One person's quirks could make two of their tasks look alike, so task A
+   always comes from one half of the people and task B from the other half. Noise lowers every
+   correlation, so we divide by how well each task agrees with itself across the two halves.
+5. **Draw the map.** Principal component analysis (PCA) finds the two directions along which the tasks differ
+   most and plots each task along them. The two directions hold 64% of the differences in the
+   battery and 56% in the separate recordings, so use the correlation table for exact comparisons.
+   Eyes closed is left off because it is so unlike everything else that it would squash the rest.
+
+## Could tasks look alike for the wrong reason?
+
+| Worry | Check | Result |
+|---|---|---|
+| Neighbors in time look alike | Are tasks closer together in the battery more similar? | No (r = 0.03, p = 0.35) |
+| It is one group of people, one headset or one order | Compare battery maps with separate recordings of *other* people, mostly on an older headset | A task matches itself (0.39) more than other tasks (-0.04), p < 0.001, and is its own best match for 7 of 10 tasks |
+| Sharing the same rest makes everything look alike | Compare *different* tasks across the two sets, which share no rest | Still alike (0.34, not corrected for noise), so it is not only shared rest |
+| The map is a fluke | Do the two sets rank the pairs of tasks the same way? | Partly (r = 0.37, p = 0.02) |
+| It is scalp blood flow | Repeat with scalp-only channels | Not ruled out: similar picture (r = 0.75), though tasks match themselves less well (0.27) |
+
+"Any task compared with rest" also includes looking at a screen, pressing keys and paying attention.
+The shared pattern could be any of these, and this dataset cannot separate them.
+
+## Limits
+
+- N-back, verbal fluency and location memory recorded separately have rest only at the start and end,
+  so those comparisons with rest are weaker than in the battery.
+- Six of the separately recorded conditions come from only 53 people, and their dots are less certain.
+- The movie is not on the map: its only rest comes before it, so time and movie cannot be separated.
+- Head regions use each headset's nominal positions, not measured ones.
+
+# Harder versus easier
+
+## Findings
+
+The first section compares tasks with rest. This one asks a narrower question: when the *same* task gets
+harder, does the signal change in the same way across tasks?
+
+**How to read the percentages.** Take two recordings of puzzles, one that went hard then easy and one that went
+easy then hard. The decoder has to say which is which. Guessing gets 50 out of 100 such pairs right.
+"65%" means it gets 65 out of 100 right. It is not the share of people or of blocks.
 
 There is no single load signal common to every task we could test, but some tasks do share one.
 
@@ -39,7 +153,7 @@ Their maps correlate at 0.83 once noise is accounted for, against 0.23 for reaso
 memory and 0.33 for n-back with location memory. Harder location memory instead lowers it in the
 middle of the forehead.
 
-## Removing the clock
+## The logic: removing the clock
 
 Blocks come in a fixed order, so load is normally tangled with elapsed time. But the order was
 changed between visits, and in three tasks the levels swap places:
@@ -81,7 +195,7 @@ recordings, not on the tasks.
   scores are not in the dataset, so we cannot tie the signal to performance or response rate.
 - Many tests were run; p-values near 0.05 should be read as hints.
 
-## Method
+## Method details
 
 - **Data:** 346 recordings each of `nback`, `recall`, `tmt` and `restinscape`, and 347 each
   of `intelligence` and `verbalfluency` at visits 1 and 2, plus 409 `cognitivebattery`.
@@ -92,12 +206,15 @@ recordings, not on the tasks.
   P-values from 2,000 label shuffles that keep each person's visits together.
 
 ```
-python -m cognitive_load.preprocess nback recall intelligence restinscape verbalfluency tmt cognitivebattery
-python -m cognitive_load.run
+# streams about 300 GB from OpenNeuro and keeps only region averages
+python -m cognitive_load.preprocess nback recall intelligence restinscape verbalfluency tmt \
+    cognitivebattery encoding retrieval twoback gonogo palencoding palretrieval resteyes battery_full
+python -m cognitive_load.task_map          # which tasks look alike
+python -m cognitive_load.run               # harder versus easier
 python -m cognitive_load.figures
 ```
 
-Every number is in `results/load.json`.
+Every number is in `results/task_map.json` and `results/load.json`.
 
 # The movie
 

@@ -11,13 +11,18 @@ import pickle
 
 import numpy as np
 import pandas as pd
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
 from joblib import Parallel, delayed
 
 from fnirs_movie import dataset
-from fnirs_movie.preprocess import FS
 
 from . import blocks
 
+# What people do in each task, decided beforehand, to ask whether memory tasks look alike.
+MEMORY = ("learning pairs", "recalling pairs", "recognizing faces", "n-back", "learning words",
+          "location memory")
+SPEAKING = ("reciting weekdays", "verbal fluency", "recalling words")
 CACHE = dataset.DATA / "task_patterns.pkl"
 BATTERY = {"Encoding": "learning pairs", "Distractor": "detection", "TMT-B": "trail making",
            "Control": "reciting weekdays", "Phonological": "verbal fluency",
@@ -113,85 +118,113 @@ def collect():
     return out
 
 
-def group_map(x, local=True):
-    """Mean over people in units of their spread, as one vector. local=True removes each
-    measure's head-wide average, leaving where on the head the task differs from rest."""
-    m = np.nanmean(x, 0) / np.nanstd(x, 0)
-    if local:
-        m = m - np.nanmean(m, axis=1, keepdims=True)
-    return m
+class Maps:
+    """Group maps of a set of tasks for any weighting of the people.
 
-
-def region_mask(data, names, where, signal):
-    """Measure x region cells seen in 70%+ of people in every condition."""
-    return np.min([np.isfinite(data[where, n][1][signal]).mean(0) for n in names], 0) >= 0.7
-
-
-def split_half(data, names, where="battery", signal="brain", n=200, seed=0, specific=False, local=True):
-    """Correlation between task maps from halves that share no person, noise-corrected.
-
-    specific=True first removes the average of all the tasks' maps, i.e. whatever comes
-    with doing any task instead of resting (including noise in the shared rest).
+    A map is the mean over people in units of their spread. Unless head_wide is set, each
+    measure's average over the head is removed, leaving WHERE a task differs from rest.
+    Only regions seen in 70%+ of the people of every task are used.
     """
+
+    def __init__(self, data, keys, signal, head_wide=False, regions=None):
+        self.names = [k[1] for k in keys]
+        sets = [data[k] for k in keys]
+        self.people = np.array(sorted(set().union(*(p for p, _ in sets))))
+        self.ok = regions if regions is not None else np.min(
+            [np.isfinite(x[signal]).mean(0) for _, x in sets], 0) >= 0.7
+        self.measure = np.nonzero(self.ok)[0]
+        self.head_wide = head_wide
+        self.tasks = []
+        for p, x in sets:
+            v = x[signal][:, self.ok]
+            seen = np.isfinite(v)
+            v = np.where(seen, v, 0)
+            self.tasks.append((np.searchsorted(self.people, p), v, v**2, seen.astype(float)))
+
+    def __call__(self, weight=None):
+        """tasks x features, from people counted `weight` times."""
+        weight = np.ones(len(self.people)) if weight is None else weight
+        out = []
+        for who, v, sq, seen in self.tasks:
+            w = weight[who]
+            n = w @ seen
+            mean = (w @ v) / n
+            out.append(mean / np.sqrt((w @ sq) / n - mean**2))
+        out = np.array(out)
+        if not self.head_wide:
+            for m in np.unique(self.measure):
+                out[:, self.measure == m] -= out[:, self.measure == m].mean(1, keepdims=True)
+        return out
+
+
+def corrected(maps, weight, rng, splits, specific=False):
+    """Task-by-task correlation between halves that share no person, averaged over splits,
+    then divided by how well each task's own halves agree."""
+    raw = 0
+    for _ in range(splits):
+        first = rng.permutation(len(maps.people)) < len(maps.people) / 2
+        a, b = maps(weight * first), maps(weight * ~first)
+        if specific:
+            a, b = a - a.mean(0), b - b.mean(0)
+        c = np.corrcoef(a, b)[:len(a), len(a):]
+        raw = raw + (c + c.T) / 2 / splits
+    rel = np.diag(raw)
+    return raw, raw / np.sqrt(np.outer(rel, rel).clip(1e-3))
+
+
+def similarity(maps, specific=False, splits=200, boots=300, seed=0):
+    """Noise-corrected correlations with 95% intervals from resampling people."""
     rng = np.random.default_rng(seed)
-    ok = region_mask(data, names, where, signal)
-    people = np.array(sorted(set().union(*(data[where, k][0] for k in names))))
-    raw = np.zeros((n, len(names), len(names)))
-    for i in range(n):
-        first = rng.permutation(people)[:len(people) // 2]
-        half = []
-        for keep in (True, False):
-            m = np.array([group_map(data[where, k][1][signal][np.isin(data[where, k][0], first) == keep],
-                                    local)[ok] for k in names])
-            half.append(m - m.mean(0) if specific else m)
-        c = np.corrcoef(*half)[:len(names), len(names):]
-        raw[i] = (c + c.T) / 2
-    r = raw.mean(0)
-    rel = np.diag(r)
-    return r, r / np.sqrt(np.outer(rel, rel).clip(1e-9))
+    ones = np.ones(len(maps.people))
+    raw, r = corrected(maps, ones, rng, splits, specific)
+    out = {"reliability": np.diag(raw).round(3).tolist(), "r": r.round(3).tolist()}
+    if boots:
+        # splitting people, not draws, keeps copies of one person in the same half
+        draws = [corrected(maps, rng.multinomial(len(ones), ones / len(ones)).astype(float),
+                           rng, 6, specific)[1] for _ in range(boots)]
+        out["low"], out["high"] = np.percentile(draws, [2.5, 97.5], axis=0).round(3).tolist()
+    return out
 
 
-def across_datasets(data, names, signal="brain", n_perm=10000, seed=0, specific=True):
+def across_datasets(data, names, signal, specific, n_perm=10000, seed=0):
     """Battery maps against separately recorded maps of other people. Same-task pairs
     should correlate more than different-task pairs; tested by relabelling the tasks."""
     rng = np.random.default_rng(seed)
-    ok = region_mask(data, names, "battery", signal) & region_mask(data, names, "separate", signal)
     known = set().union(*(data["battery", k][0] for k in names))
-    a = np.array([group_map(data["battery", k][1][signal])[ok] for k in names])
-    b = []
+    others = {}
     for k in names:
         who, x = data["separate", k]
-        b.append(group_map(x[signal][~np.isin(who, list(known))])[ok])
-    b = np.array(b)
+        new = ~np.isin(who, list(known))
+        others["separate", k] = (who[new], {signal: x[signal][new]})
+    first = Maps(data, [("battery", k) for k in names], signal)
+    second = Maps(others, list(others), signal)
+    shared = first.ok & second.ok
+    a = Maps(data, [("battery", k) for k in names], signal, regions=shared)()
+    b = Maps(others, list(others), signal, regions=shared)()
     if specific:
         a, b = a - a.mean(0), b - b.mean(0)
     c = np.corrcoef(a, b)[:len(names), len(names):]
-    same = np.trace(c) / len(c)
-    null = [c[np.arange(len(c)), rng.permutation(len(c))].mean() for _ in range(n_perm)]
-    off = (c.sum() - np.trace(c)) / (c.size - len(c))
-    return dict(matrix=c.round(3).tolist(), same=round(float(same), 3), different=round(float(off), 3),
-                p=round((1 + np.sum(np.array(null) >= same - 1e-12)) / (n_perm + 1), 4),
-                best_match_is_itself=int((c.argmax(1) == np.arange(len(c))).sum()))
+    here = np.arange(len(c))
+    same = c[here, here].mean()
+    null = np.array([c[here, rng.permutation(here)].mean() for _ in range(n_perm)])
+    return dict(matrix=c.round(3).tolist(), same=round(float(same), 3),
+                different=round(float((c.sum() - np.trace(c)) / (c.size - len(c))), 3),
+                p=round(float((1 + (null >= same - 1e-12).sum()) / (n_perm + 1)), 4),
+                best_match_is_itself=int((c.argmax(1) == here).sum()))
 
 
-def pca(data, names, where="battery", signal="brain", n_boot=300, seed=0):
-    """First components of the tasks' maps, rest (a map of zeros) placed among them, and
-    the spread of each point when people are resampled."""
+def pca(maps, n_boot=300, seed=0):
+    """First two components of the tasks' maps, rest (a map of zeros) placed among them,
+    and the spread of each point when people are resampled."""
     rng = np.random.default_rng(seed)
-    ok = region_mask(data, names, where, signal)
-    maps = np.array([group_map(data[where, k][1][signal])[ok] for k in names])
-    centre = maps.mean(0)
-    _, s, vt = np.linalg.svd(maps - centre, full_matrices=False)
-    axes = vt[:2]
-    people = np.array(sorted(set().union(*(data[where, k][0] for k in names))))
-    index = {k: {p: i for i, p in enumerate(data[where, k][0])} for k in names}
-    cloud = np.zeros((n_boot, len(names), 2))
-    for b in range(n_boot):
-        pick = rng.choice(people, len(people))
-        for j, k in enumerate(names):
-            rows = [index[k][p] for p in pick if p in index[k]]
-            cloud[b, j] = axes @ (group_map(data[where, k][1][signal][rows])[ok] - centre)
-    return dict(points=((maps - centre) @ axes.T), rest=axes @ -centre, cloud=cloud,
+    full = maps()
+    centre = full.mean(0)
+    _, s, vt = np.linalg.svd(full - centre, full_matrices=False)
+    axes = vt[:2].T
+    n = len(maps.people)
+    cloud = np.stack([(maps(rng.multinomial(n, np.ones(n) / n).astype(float)) - centre) @ axes
+                      for _ in range(n_boot)])
+    return dict(points=(full - centre) @ axes, rest=-centre @ axes, cloud=cloud,
                 explained=s**2 / (s**2).sum())
 
 
@@ -208,4 +241,93 @@ def matrix_agreement(a, b, n_perm=10000, seed=0):
     for _ in range(n_perm):
         p = rng.permutation(len(b))
         null.append(np.corrcoef(upper(a), upper(b[np.ix_(p, p)]))[0, 1])
-    return dict(r=round(float(r), 3), p=round((1 + np.sum(np.array(null) >= r)) / (n_perm + 1), 4))
+    return dict(r=round(float(r), 3), p=round(float((1 + np.sum(np.array(null) >= r)) / (n_perm + 1)), 4))
+
+
+def groups(r, n=3):
+    """Average-linkage clusters of tasks, numbered by size."""
+    d = 1 - np.clip(np.asarray(r), -1, 1)
+    np.fill_diagonal(d, 0)
+    g = fcluster(linkage(squareform((d + d.T) / 2), "average"), n, "maxclust")
+    order = sorted(set(g), key=lambda k: (-np.sum(g == k), k))
+    return [order.index(k) for k in g]
+
+
+def groups_hold(r, g, n_perm=10000, seed=0, only=None):
+    """Are tasks more alike within the groups g than between them? Tested by relabelling.
+    With only=k, the within pairs are those inside group k."""
+    rng = np.random.default_rng(seed)
+    r, g = np.asarray(r), np.asarray(g)
+
+    def means(q):
+        same = upper(q[:, None] == q)
+        inside = same if only is None else same & upper((q[:, None] == only) & (q == only))
+        return upper(r)[inside].mean(), upper(r)[~same].mean()
+
+    within, between = means(g)
+    null = np.array([np.subtract(*means(rng.permutation(g))) for _ in range(n_perm)])
+    return dict(within=round(float(within), 3), between=round(float(between), 3),
+                p=round(float((1 + (null >= within - between - 1e-12).sum()) / (n_perm + 1)), 4))
+
+
+def analyse(s, data):
+    battery = list(dict.fromkeys(BATTERY.values()))
+    separate = [c for w, c in data if w == "separate"]
+    tasks = [c for c in battery if c != "eyes closed"]
+    both = [c for c in tasks if c in separate]
+    o, arrays = {}, {}
+    for where, names in (("battery", battery), ("separate", separate)):
+        keys = [(where, c) for c in names]
+        maps = Maps(data, keys, s)
+        o[where] = {"tasks": names, "correlation": similarity(maps),
+                    "shared part removed": similarity(Maps(data, [k for k in keys if k[1] != "eyes closed"], s),
+                                                      specific=True, boots=0),
+                    "head-wide level kept": similarity(Maps(data, keys, s, head_wide=True), boots=0)}
+        whole = Maps(data, keys, s, head_wide=True)
+        head = np.full((len(names), *whole.ok.shape), np.nan)
+        head[:, whole.ok] = whole()
+        arrays[f"{s}|{where}|head"] = head[:, 0]              # oxygenated blood
+        # eyes closed is so unlike everything else that it would take the first axis
+        p = pca(Maps(data, [k for k in keys if k[1] != "eyes closed"], s))
+        o[where]["variance explained"] = p.pop("explained")[:4].round(3).tolist()
+        arrays |= {f"{s}|{where}|{k}": v for k, v in p.items()}
+
+    def matrix(where, names, kind="correlation"):
+        i = [o[where]["tasks"].index(c) for c in names]
+        return np.array(o[where][kind]["r"])[np.ix_(i, i)]
+
+    r = matrix("battery", tasks)
+    o["groups"] = dict(zip(tasks, groups(r)))
+    ev = blocks.events("cognitivebattery", *next(blocks.names("battery_full"))[1:], rest=True)
+    onset = ev.assign(c=ev.trial_type.map(BATTERY)).groupby("c").onset.mean()[tasks].to_numpy()
+    o["neighbours in time look alike"] = matrix_agreement(r, -np.abs(onset[:, None] - onset))
+    o["battery and separate agree"] = matrix_agreement(matrix("battery", both), matrix("separate", both))
+    o["groups hold in separate recordings"] = groups_hold(matrix("separate", both),
+                                                          [o["groups"][c] for c in both])
+    for where, names in (("battery", tasks), ("separate", [c for c in separate if c != "eyes closed"])):
+        quiet = [c for c in names if c not in SPEAKING]
+        o[f"memory tasks, {where}"] = groups_hold(matrix(where, quiet), [int(c in MEMORY) for c in quiet],
+                                                 only=1)
+    o["average between tasks"] = round(float(upper(r).mean()), 3)
+    for specific in (True, False):
+        o["same task across datasets" + ("" if specific else ", shared part kept")] = dict(
+            tasks=both, **across_datasets(data, both, s, specific))
+    return s, o, arrays
+
+
+def main():
+    data = collect()
+    out = {"people": {f"{w}: {c}": len(p) for (w, c), (p, _) in data.items()}}
+    arrays = {}
+    for s, o, a in Parallel(2)(delayed(analyse)(s, data) for s in SIGNALS):
+        out[s] = o
+        arrays |= a
+    out["brain and scalp agree"] = {
+        w: matrix_agreement(*(out[s][w]["correlation"]["r"] for s in SIGNALS)) for w in ("battery", "separate")}
+    with open("results/task_map.json", "w") as f:
+        json.dump(out, f, indent=1)
+    np.savez("results/task_map.npz", **arrays)
+
+
+if __name__ == "__main__":
+    main()
