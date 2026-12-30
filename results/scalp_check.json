@@ -1,0 +1,535 @@
+{
+ "nothing": {
+  "transfer": 0.6604,
+  "ci": [
+   0.612,
+   0.708
+  ],
+  "p": 0.0005,
+  "n-back -> n-back": {
+   "auc": 0.5667,
+   "p": 0.1159
+  },
+  "n-back -> reasoning": {
+   "auc": 0.6824,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.6385,
+   "p": 0.0015
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.8325,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5832,
+   "p": 0.0085
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.7356,
+   "p": 0.0005
+  }
+ },
+ "4 components": {
+  "transfer": 0.6394,
+  "ci": [
+   0.587,
+   0.692
+  ],
+  "p": 0.0005,
+  "n-back -> n-back": {
+   "auc": 0.5798,
+   "p": 0.0875
+  },
+  "n-back -> reasoning": {
+   "auc": 0.6526,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.6261,
+   "p": 0.0015
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7844,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5771,
+   "p": 0.0115
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6598,
+   "p": 0.0005
+  }
+ },
+ "10 components": {
+  "transfer": 0.6097,
+  "ci": [
+   0.552,
+   0.663
+  ],
+  "p": 0.003,
+  "n-back -> n-back": {
+   "auc": 0.6017,
+   "p": 0.0405
+  },
+  "n-back -> reasoning": {
+   "auc": 0.6403,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.579,
+   "p": 0.031
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7946,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5865,
+   "p": 0.004
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6309,
+   "p": 0.0005
+  }
+ },
+ "thorough": {
+  "transfer": 0.58,
+  "ci": [
+   0.523,
+   0.635
+  ],
+  "p": 0.022,
+  "n-back -> n-back": {
+   "auc": 0.6351,
+   "p": 0.0075
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5952,
+   "p": 0.008
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5648,
+   "p": 0.0625
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7974,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5817,
+   "p": 0.0085
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6469,
+   "p": 0.0005
+  }
+ },
+ "harshest": {
+  "transfer": 0.5603,
+  "ci": [
+   0.5,
+   0.62
+  ],
+  "p": 0.054,
+  "n-back -> n-back": {
+   "auc": 0.6426,
+   "p": 0.0065
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5392,
+   "p": 0.1444
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5813,
+   "p": 0.02
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7098,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5514,
+   "p": 0.0505
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6208,
+   "p": 0.0005
+  }
+ },
+ "thorough, sham": {
+  "transfer": 0.6333,
+  "ci": [
+   0.58,
+   0.686
+  ],
+  "p": 0.001,
+  "n-back -> n-back": {
+   "auc": 0.64,
+   "p": 0.0075
+  },
+  "n-back -> reasoning": {
+   "auc": 0.6515,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.6151,
+   "p": 0.0045
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.8086,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5804,
+   "p": 0.0085
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.661,
+   "p": 0.0005
+  }
+ },
+ "harshest, sham": {
+  "transfer": 0.621,
+  "ci": [
+   0.567,
+   0.674
+  ],
+  "p": 0.0005,
+  "n-back -> n-back": {
+   "auc": 0.664,
+   "p": 0.0025
+  },
+  "n-back -> reasoning": {
+   "auc": 0.636,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.6059,
+   "p": 0.006
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7576,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5459,
+   "p": 0.085
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6427,
+   "p": 0.0005
+  }
+ },
+ "scalp": {
+  "transfer": 0.5711,
+  "ci": [
+   0.518,
+   0.627
+  ],
+  "p": 0.0345,
+  "n-back -> n-back": {
+   "auc": 0.5879,
+   "p": 0.052
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5754,
+   "p": 0.028
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5668,
+   "p": 0.057
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7795,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5514,
+   "p": 0.0505
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6248,
+   "p": 0.0005
+  }
+ },
+ "scalp, held out": {
+  "transfer": 0.4985,
+  "ci": [
+   0.443,
+   0.557
+  ],
+  "p": 0.5162,
+  "n-back -> n-back": {
+   "auc": 0.5221,
+   "p": 0.3683
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5065,
+   "p": 0.4333
+  },
+  "reasoning -> n-back": {
+   "auc": 0.4904,
+   "p": 0.5847
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.6431,
+   "p": 0.007
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.507,
+   "p": 0.3923
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.4842,
+   "p": 0.7566
+  }
+ },
+ "scalp, held out, sham": {
+  "transfer": 0.5245,
+  "ci": [
+   0.463,
+   0.584
+  ],
+  "p": 0.2744,
+  "n-back -> n-back": {
+   "auc": 0.5662,
+   "p": 0.1109
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5348,
+   "p": 0.1964
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5142,
+   "p": 0.3813
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7507,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5689,
+   "p": 0.023
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6043,
+   "p": 0.003
+  }
+ },
+ "scalp, brain removed": {
+  "transfer": 0.5214,
+  "ci": [
+   0.466,
+   0.58
+  ],
+  "p": 0.2839,
+  "n-back -> n-back": {
+   "auc": 0.5755,
+   "p": 0.097
+  },
+  "n-back -> reasoning": {
+   "auc": 0.4982,
+   "p": 0.5022
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5445,
+   "p": 0.1409
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7621,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5484,
+   "p": 0.06
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.5554,
+   "p": 0.0485
+  }
+ },
+ "thorough + across recordings": {
+  "transfer": 0.5683,
+  "ci": [
+   0.507,
+   0.627
+  ],
+  "p": 0.04,
+  "n-back -> n-back": {
+   "auc": 0.4871,
+   "p": 0.5902
+  },
+  "n-back -> reasoning": {
+   "auc": 0.5828,
+   "p": 0.0195
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5537,
+   "p": 0.093
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.5852,
+   "p": 0.0725
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5599,
+   "p": 0.033
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.5934,
+   "p": 0.002
+  }
+ },
+ "thorough + across recordings, sham": {
+  "transfer": 0.6103,
+  "ci": [
+   0.555,
+   0.661
+  ],
+  "p": 0.002,
+  "n-back -> n-back": {
+   "auc": 0.6138,
+   "p": 0.0195
+  },
+  "n-back -> reasoning": {
+   "auc": 0.631,
+   "p": 0.0005
+  },
+  "reasoning -> n-back": {
+   "auc": 0.5896,
+   "p": 0.015
+  },
+  "reasoning -> reasoning": {
+   "auc": 0.7213,
+   "p": 0.0005
+  },
+  "n-back -> battery reasoning": {
+   "auc": 0.5945,
+   "p": 0.0045
+  },
+  "reasoning -> battery reasoning": {
+   "auc": 0.6363,
+   "p": 0.0005
+  }
+ },
+ "changes": {
+  "thorough minus nothing": {
+   "gap": -0.0804,
+   "ci": [
+    -0.151,
+    -0.013
+   ]
+  },
+  "thorough minus 4 components": {
+   "gap": -0.0594,
+   "ci": [
+    -0.108,
+    -0.012
+   ]
+  },
+  "thorough minus thorough, sham": {
+   "gap": -0.0533,
+   "ci": [
+    -0.116,
+    0.006
+   ]
+  },
+  "harshest minus harshest, sham": {
+   "gap": -0.0607,
+   "ci": [
+    -0.131,
+    0.007
+   ]
+  },
+  "thorough minus scalp": {
+   "gap": 0.0089,
+   "ci": [
+    -0.069,
+    0.082
+   ]
+  },
+  "thorough minus scalp, held out": {
+   "gap": 0.0815,
+   "ci": [
+    0.004,
+    0.157
+   ]
+  },
+  "scalp, held out minus scalp, held out, sham": {
+   "gap": -0.026,
+   "ci": [
+    -0.099,
+    0.05
+   ]
+  },
+  "thorough + across recordings minus thorough + across recordings, sham": {
+   "gap": -0.042,
+   "ci": [
+    -0.078,
+    -0.007
+   ]
+  },
+  "scalp, brain removed minus scalp": {
+   "gap": -0.0497,
+   "ci": [
+    -0.128,
+    0.026
+   ]
+  }
+ },
+ "film": {
+  "4 components": {
+   "n-back -> reasoning": {
+    "auc": 0.4119,
+    "p": 0.9945
+   },
+   "reasoning -> n-back": {
+    "auc": 0.551,
+    "p": 0.1169
+   }
+  },
+  "thorough": {
+   "n-back -> reasoning": {
+    "auc": 0.4801,
+    "p": 0.6942
+   },
+   "reasoning -> n-back": {
+    "auc": 0.466,
+    "p": 0.7856
+   }
+  },
+  "harshest": {
+   "n-back -> reasoning": {
+    "auc": 0.5369,
+    "p": 0.1724
+   },
+   "reasoning -> n-back": {
+    "auc": 0.4928,
+    "p": 0.5482
+   }
+  }
+ },
+ "planted": {
+  "forehead, 10% leak, size 0.1, 4 components": 0.591,
+  "forehead, 10% leak, size 0.1, thorough": 0.651,
+  "forehead, 10% leak, size 0.1, harshest": 0.662,
+  "forehead, 10% leak, size 0.15, 4 components": 0.664,
+  "forehead, 10% leak, size 0.15, thorough": 0.749,
+  "forehead, 10% leak, size 0.15, harshest": 0.767,
+  "forehead, 30% leak, size 0.1, 4 components": 0.585,
+  "forehead, 30% leak, size 0.1, thorough": 0.599,
+  "forehead, 30% leak, size 0.1, harshest": 0.592,
+  "forehead, 30% leak, size 0.15, 4 components": 0.653,
+  "forehead, 30% leak, size 0.15, thorough": 0.671,
+  "forehead, 30% leak, size 0.15, harshest": 0.668,
+  "whole head, 30% leak, size 0.1, 4 components": 0.633,
+  "whole head, 30% leak, size 0.1, thorough": 0.679,
+  "whole head, 30% leak, size 0.1, harshest": 0.686,
+  "whole head, 30% leak, size 0.15, 4 components": 0.72,
+  "whole head, 30% leak, size 0.15, thorough": 0.783,
+  "whole head, 30% leak, size 0.15, harshest": 0.786
+ }
+}

@@ -11,7 +11,7 @@ Five questions, asked of the [Kernel Flow2 dataset](https://openneuro.org/datase
    share a pattern. Memory tasks do not form a group of their own.
    [Age](#does-age-change-the-picture) does not clearly rearrange them.
 4. [Does making a task harder look the same across tasks?](#harder-versus-easier) For n-back and
-   reasoning, yes. For location memory, mostly not.
+   reasoning, partly, but [about half of that link is scalp blood flow](#is-the-link-brain-or-scalp). For location memory, mostly not.
 5. [How do brains follow a movie?](#the-movie) Weakly, and not in the way Gallant's lab found with fMRI.
 
 ## The data
@@ -255,7 +255,8 @@ harder, does the signal change in the same way across tasks?
 easy then hard. The decoder has to say which is which. Guessing gets 50 out of 100 such pairs right.
 "65%" means it gets 65 out of 100 right. It is not the share of people or of blocks.
 
-There is no single load signal common to every task we could test, but some tasks do share one.
+There is no single load signal common to every task we could test. N-back and reasoning share one, but
+about half of it comes from the scalp, and what is left is weak.
 
 1. **N-back and reasoning share a load pattern.** A decoder trained on 2-back vs 1-back picks the
    harder of two reasoning conditions 65% of the time in people it has never seen (50% is chance),
@@ -266,8 +267,9 @@ There is no single load signal common to every task we could test, but some task
 3. **Location memory does match a simpler n-back comparison:** 1-back vs the no-memory control
    (67% and 62%). Heart rate and movement, and scalp channels, carry over there too, so this link
    may be partly a whole-body response.
-4. **We cannot say the shared part is only brain.** Brain channels transferred better than scalp
-   channels between n-back and reasoning (64% vs 57%), but the gap is within the noise.
+4. **About half of the n-back and reasoning link is scalp.** The percentages above come after a light
+   removal of the scalp signal. A thorough removal takes the link from 64% to 58% (p = 0.02). See
+   [below](#is-the-link-brain-or-scalp).
 
 ![Transfer between tasks](figures/load_transfer.png)
 
@@ -308,12 +310,42 @@ For the link between n-back and reasoning:
 | One lucky sample | Test it on reasoning in the 30-minute battery (303 people, 30 of them also at visits 1 or 2) | Weaker but present: 57% (p = 0.017). The reasoning decoder itself gets 67% there |
 | Heart rate or head movement | Heart rate and movement alone; brain signal with both regressed out | Alone: 47%, no transfer. Regressed out: still 63% |
 | Fewer key presses in harder blocks | Leave out the strip over the motor areas | Still 67% |
-| Scalp blood flow | Scalp-only channels | 57% (p = 0.03). Not ruled out |
+| Scalp blood flow | Remove the scalp signal more thoroughly | Explains about half: 64% falls to 58% (next section) |
 
 An early version failed the film check badly: scalp channels scored 89% with no task at all. The
 headset warmed up faster at visit 2 than visit 1, and photon timing follows temperature. Headset
 temperature is now regressed out of every recording, and the drift model was chosen on the film
 recordings, not on the tasks.
+
+## Is the link brain or scalp?
+
+Light has to cross the scalp to reach the brain, so every "brain" channel also picks up skin blood flow. We
+removed more and more of the signal seen by scalp-only channels and repeated the test.
+
+![The link as scalp signal is removed](figures/scalp_check.png)
+
+*Average of both directions, n-back to reasoning and back. Lines: 95% range when people are resampled. "Thorough"
+removes ten scalp components plus the scalp signal at the same spot, and was picked as the main test beforehand.*
+
+**About half of the link goes away.** It falls from 66% with nothing removed to 58%, where guessing gets 50%. What
+is left is weak: p = 0.02 for the main test, and p = 0.054 for the harshest one.
+
+**Does the drop mean scalp, or did cleaning throw away brain signal too?** Mostly scalp, going by two checks:
+
+- *Remove the same amount of mismatched signal* (the scalp signal shifted in time). The link stays at 63%, so
+  removing data alone costs little. The 5-point difference is itself uncertain (-1 to 12).
+- *Plant a made-up brain response* in film recordings, with 10% or 30% of it leaking into the scalp channels. Thorough
+  removal never weakened it. Recordings with a planted response of about the real strength went from 65-66% to 67-75%.
+
+**Is the remaining 58% brain?** It may be, but this does not prove it.
+
+- For it: the cleaned n-back decoder still works on the battery's puzzles, from mostly different people (58%,
+  p = 0.009), and finds nothing in the film recordings (48% and 47%).
+- Against it: the removal is not perfect. Scalp channels cleaned using only the *other* scalp channels still tell hard
+  puzzles from easy ones 64% of the time, down from 78%, although their link between the two tasks is gone (50%).
+
+A brain response that rises and falls exactly with scalp blood flow would also be removed, and no analysis of these
+channels could tell the two apart. Numbers are in `results/scalp_check.json`.
 
 ## Limits
 
@@ -345,10 +377,11 @@ python -m cognitive_load.areas             # which brain areas each task uses
 python -m cognitive_load.shared            # what tasks share, and what is distinctive
 python -m cognitive_load.age               # does age change it
 python -m cognitive_load.run               # harder versus easier
+python -m cognitive_load.scalp_check       # is the shared part brain or scalp
 python -m cognitive_load.figures
 ```
 
-Every number is in `results/areas.json`, `results/shared.json`, `results/task_map.json`, `results/age.json` and `results/load.json`.
+Every number is in `results/areas.json`, `results/shared.json`, `results/task_map.json`, `results/age.json`, `results/load.json` and `results/scalp_check.json`.
 
 # The movie
 

@@ -275,6 +275,36 @@ def brain_areas(r):
     save(fig, "brain_areas.png")
 
 
+def scalp_check(r):
+    """N-back <-> reasoning transfer as the scalp signal is removed more and more thoroughly."""
+    rows = [("nothing", "Nothing removed", 0), ("4 components", "Light removal\n(used until now)", 1),
+            ("10 components", "Medium", 2), ("thorough", "Thorough\n(main test)", 3), ("harshest", "Harshest", 4),
+            ("scalp", "Scalp channels alone", 5.6)]
+    fig, ax = plt.subplots(figsize=(9.6, 4.6))
+    ax.axvline(50, color=MUTED, lw=1)
+    ax.text(49.7, -.5, "guessing", ha="right", fontsize=10, color=MUTED)
+    for key, _, y in rows:
+        color = MUTED if key == "scalp" else BLUE
+        ax.plot([100 * v for v in r[key]["ci"]], [y, y], color=color, lw=2, solid_capstyle="round")
+        ax.plot(100 * r[key]["transfer"], y, "o", ms=10, color=color, mec=SURFACE, mew=2,
+                label="Scalp signal removed" if key == "nothing" else None)
+        ax.text(100 * r[key]["transfer"], y - .2, f"{100 * r[key]['transfer']:.0f}%", ha="center", va="bottom", fontsize=11, color=INK)
+        if f"{key}, sham" in r:
+            ax.plot(100 * r[f"{key}, sham"]["transfer"], y + .3, "D", ms=7, color=SURFACE, mec=RED, mew=1.8,
+                    label="Same amount of mismatched signal removed" if key == "thorough" else None)
+    ax.set_yticks([y for *_, y in rows], [n for _, n, _ in rows], fontsize=10.5, color=INK)
+    ax.set_ylim(6.1, -.85)
+    ax.set_xlim(43, 73)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_xlabel("Picks the harder one of two recordings, in new people and the other task")
+    ax.tick_params(axis="y", length=0)
+    ax.grid(False)
+    ax.spines[["left", "top", "right"]].set_visible(False)
+    ax.legend(loc="lower center", bbox_to_anchor=(.5, 1), ncol=2, frameon=False, fontsize=10)
+    fig.tight_layout()
+    save(fig, "scalp_check.png")
+
+
 if __name__ == "__main__":
     with open("results/load.json") as f:
         transfer(json.load(f))
@@ -290,3 +320,5 @@ if __name__ == "__main__":
         age_change(json.load(f))
     with open("results/areas.json") as f:
         brain_areas(json.load(f))
+    with open("results/scalp_check.json") as f:
+        scalp_check(json.load(f))
